@@ -1,0 +1,4 @@
+# internal — not for the public site repo
+README.md
+tools/
+.playwright-mcp/

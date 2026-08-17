@@ -1,0 +1,3005 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%234a2c1c'/><g fill='%23c9a35a'><path d='M12 5.5 l1.1 1.8 2-.6.2 2.1 2.1.2-.6 2 1.8 1.1-1.8 1.1.6 2-2.1.2-.2 2.1-2-.6L12 18.5l-1.1-1.8-2 .6-.2-2.1-2.1-.2.6-2L5.4 12l1.8-1.1-.6-2 2.1-.2.2-2.1 2 .6z'/></g><circle cx='12' cy='12' r='3.2' fill='%234a2c1c'/><circle cx='12' cy='12' r='1.6' fill='%23f0d08a'/></svg>">
+<title>COG &amp; CO. — playable</title>
+<style>
+  :root{
+    --brassHi:#f0d08a; --brass:#c9a35a; --brassDk:#8a6a30; --brassDeep:#5e4620;
+    --copper:#c47a4a; --copperDk:#8e4f2a;
+    --wood:#6e4530; --woodDk:#4a2c1c;
+    --cream:#f2e6cc; --ink:#2e2318;
+    --patina:#3f8a7e; --patinaHi:#5cb3a4; --patinaDk:#2a6157;
+    --bpLine:#cfe4f7;
+    /* пара №11: Times small-caps «викторианская вывеска» + Courier «чертёжные подписи» */
+    --fD:'Times New Roman',Times,Georgia,serif;
+    --fS:'Courier New',Courier,monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+  html,body{width:100%;height:100%;overflow:hidden;background:#3a2418;position:fixed;inset:0;
+    font-family:var(--fS);touch-action:none;overscroll-behavior:none}
+  #wrap{position:absolute;inset:0;overflow:hidden}
+  canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .hidden{display:none!important}
+  .noevents{pointer-events:none}
+
+  /* ---------- форм-язык №11: латунные картуши с фаской (без заклёпок) ---------- */
+  .plaq{position:relative;
+    background:linear-gradient(172deg,var(--brassHi) 0%,var(--brass) 42%,var(--brassDk) 100%);
+    border:1.5px solid var(--brassDeep);
+    border-radius:7px;
+    box-shadow:inset 0 1.5px 0 rgba(255,240,200,.85), inset 0 -2px 3px rgba(70,50,15,.55),
+      0 3px 8px rgba(20,10,4,.55)}
+  .plaq::before{content:"";position:absolute;inset:3px;border:1px solid rgba(94,70,32,.55);
+    border-radius:4px;pointer-events:none}
+
+  #hud{position:absolute;inset:0;pointer-events:none;z-index:20}
+  #topbar{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:10px;right:10px;
+    display:flex;justify-content:space-between;align-items:flex-start}
+
+  /* лого-вывеска */
+  #logo{padding:7px 14px 6px;transform:rotate(-.8deg)}
+  #logo .l1{display:block;font-family:var(--fD);font-style:italic;font-weight:700;
+    font-variant:small-caps;letter-spacing:.06em;
+    font-size:clamp(16px,4.6vw,20px);line-height:1;color:#3a2a10;
+    text-shadow:0 1px 0 rgba(255,240,200,.65)}
+  #logo .l2{display:block;font-family:var(--fS);font-weight:700;font-size:clamp(7.5px,2.1vw,9px);
+    letter-spacing:.16em;color:#5e4620;margin-top:2.5px;text-transform:uppercase}
+
+  /* persistent mini-CTA: патина с медной каймой, анимация «пружина» */
+  #getpill{pointer-events:auto;cursor:pointer;padding:9px 14px;transform:rotate(.8deg);
+    background:linear-gradient(178deg,var(--patinaHi) 0%,var(--patina) 48%,var(--patinaDk) 100%);
+    border:2px solid var(--copper);border-radius:8px;
+    color:#eafff8;font-family:var(--fS);font-weight:700;font-size:clamp(11px,3.2vw,13.5px);
+    letter-spacing:.08em;text-shadow:0 1.5px 0 rgba(16,50,42,.7);
+    box-shadow:inset 0 1.5px 0 rgba(230,255,246,.5), inset 0 -2px 3px rgba(10,40,32,.5),
+      0 3px 8px rgba(20,10,4,.55);
+    animation:springy 3.2s ease-in-out infinite;transform-origin:50% 100%}
+  @keyframes springy{0%,66%,100%{transform:rotate(.8deg) scaleY(1)}
+    72%{transform:rotate(.8deg) scaleY(.85) translateY(2px)}
+    78%{transform:rotate(.8deg) scaleY(1.09) translateY(-2px)}
+    84%{transform:rotate(.8deg) scaleY(.96)}
+    90%{transform:rotate(.8deg) scaleY(1.02)}}
+
+  /* счётчики: заказы и монеты — правой колонкой под mini-CTA */
+  #midbar{position:absolute;top:calc(env(safe-area-inset-top,0px) + 52px);right:10px;
+    display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+  .stat{display:flex;gap:6px;align-items:center;padding:5px 12px;
+    font-family:var(--fS);font-weight:700;font-size:clamp(11.5px,3.3vw,14px);color:#3a2a10;
+    letter-spacing:.04em}
+  .stat svg{width:1.15em;height:1.15em}
+
+  /* туториал: рука в белой перчатке дворецкого */
+  /* жест показывает призрачная перчатка автопилота в сцене — DOM-рука не нужна */
+  #tut{position:absolute;left:50%;top:69%;transform:translate(-50%,-50%);display:flex;
+    flex-direction:column;align-items:center;gap:6px;transition:opacity .3s ease;z-index:22;pointer-events:none;opacity:0}
+  #hand{display:none}
+  #tut .label{color:#3a2a10;font-family:var(--fD);font-variant:small-caps;font-weight:700;letter-spacing:.08em;
+    font-size:clamp(14px,4.1vw,18px);padding:6px 16px}
+
+  /* баннеры */
+  #banner{position:absolute;left:50%;top:33%;transform:translate(-50%,-50%) scale(.6);opacity:0;
+    color:var(--cream);font-family:var(--fD);font-variant:small-caps;font-weight:700;
+    font-size:clamp(24px,7.4vw,40px);letter-spacing:.05em;text-align:center;white-space:nowrap;z-index:21;
+    text-shadow:0 2px 0 var(--bc,#5e4620),0 -1.5px 0 var(--bc,#5e4620),1.5px 0 0 var(--bc,#5e4620),-1.5px 0 0 var(--bc,#5e4620),0 7px 18px rgba(20,10,4,.7)}
+  #banner.pop{animation:bpop 1.5s cubic-bezier(.2,1.6,.35,1) forwards}
+  @keyframes bpop{0%{opacity:0;transform:translate(-50%,-50%) scale(.5) rotate(-3deg)}
+    15%{opacity:1;transform:translate(-50%,-50%) scale(1.1) rotate(1deg)}
+    27%{transform:translate(-50%,-50%) scale(.97)}
+    37%{transform:translate(-50%,-50%) scale(1.01)}
+    78%{opacity:1;transform:translate(-50%,-50%) scale(1)}
+    100%{opacity:0;transform:translate(-50%,-53%) scale(1.03)}}
+  #subbanner{position:absolute;left:50%;top:24.5%;transform:translate(-50%,-50%);opacity:0;
+    color:#3a2a10;font-family:var(--fS);font-weight:700;white-space:nowrap;
+    font-size:clamp(11.5px,3.4vw,15px);letter-spacing:.04em;text-align:center;z-index:21;transition:opacity .3s;
+    padding:6px 15px}
+  #subbanner.on{opacity:1}
+
+  #floaters{position:absolute;inset:0;overflow:hidden;z-index:18;pointer-events:none}
+  .floater{position:absolute;left:0;top:0;color:var(--brassHi);font-family:var(--fD);font-variant:small-caps;font-weight:700;
+    font-size:clamp(15px,4.4vw,21px);letter-spacing:.04em;
+    text-shadow:0 1.5px 0 var(--fc,#5e4620),0 -1px 0 var(--fc,#5e4620),1px 0 0 var(--fc,#5e4620),-1px 0 0 var(--fc,#5e4620),0 4px 10px rgba(20,10,4,.6);
+    will-change:transform,opacity;white-space:nowrap}
+
+  #flash{position:absolute;inset:0;background:#fff8e8;opacity:0;pointer-events:none;z-index:40}
+
+  /* ---------- эндкард: чертёж-синька ---------- */
+  #endcard{position:absolute;inset:0;z-index:30;display:none;align-items:center;justify-content:center;
+    background:linear-gradient(180deg,rgba(26,18,10,.78),rgba(26,18,10,.9))}
+  #endcard.on{display:flex}
+  .bp{position:relative;width:min(90vw,410px);padding:clamp(16px,2.6vh,24px) clamp(16px,4.4vw,24px);
+    background:
+      repeating-linear-gradient(0deg, rgba(207,228,247,.06) 0 1px, transparent 1px 22px),
+      repeating-linear-gradient(90deg, rgba(207,228,247,.06) 0 1px, transparent 1px 22px),
+      linear-gradient(168deg,#26507e 0%,#1d3f66 55%,#163254 100%);
+    border:2px solid #0f2440;border-radius:4px;
+    box-shadow:0 16px 50px rgba(0,0,0,.65), inset 0 0 60px rgba(10,26,48,.6);
+    display:flex;flex-direction:column;align-items:center;gap:clamp(7px,1.4vh,12px);
+    animation:bpin .6s cubic-bezier(.2,1.4,.3,1) both;color:var(--bpLine)}
+  @keyframes bpin{from{opacity:0;transform:translateY(42px) rotate(-1deg)}to{opacity:1;transform:none}}
+  .bp::before{content:"";position:absolute;inset:8px;border:1.5px solid rgba(207,228,247,.5);pointer-events:none}
+  .bp::after{content:"";position:absolute;inset:12px;border:.5px solid rgba(207,228,247,.28);pointer-events:none}
+  #bphdr{display:flex;width:100%;justify-content:space-between;align-items:baseline;
+    font-family:var(--fS);font-weight:700;font-size:clamp(8.5px,2.4vw,10px);letter-spacing:.14em;
+    color:rgba(207,228,247,.75);text-transform:uppercase;padding:0 4px}
+  .biglogo{display:flex;flex-direction:column;align-items:center;line-height:1;margin-top:-2px}
+  .biglogo .l1{font-family:var(--fD);font-style:italic;font-variant:small-caps;font-weight:700;
+    font-size:clamp(26px,7.6vw,36px);letter-spacing:.05em;color:#fff;
+    text-shadow:0 0 14px rgba(207,228,247,.45)}
+  .biglogo .l2{font-family:var(--fS);font-weight:700;font-size:clamp(8.5px,2.5vw,10.5px);
+    letter-spacing:.28em;color:rgba(207,228,247,.75);margin-top:4px;text-transform:uppercase}
+  #endtitle{font-family:var(--fD);font-variant:small-caps;font-weight:700;
+    font-size:clamp(18px,5.4vw,26px);color:#ffd98c;letter-spacing:.05em;text-align:center;
+    text-shadow:0 0 14px rgba(255,196,98,.4)}
+  #endsub{font-family:var(--fS);font-weight:700;font-size:clamp(10.5px,3vw,13px);
+    color:rgba(207,228,247,.85);text-align:center;margin-top:-4px}
+  /* лестница эволюции: 9 тиров */
+  #evo{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(6px,1.6vw,10px);margin-top:2px}
+  .tier{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;
+    padding:7px 4px 6px;border:1.2px solid rgba(207,228,247,.4);border-radius:4px}
+  .tier.done{border-color:rgba(207,228,247,.85);background:rgba(207,228,247,.07)}
+  .tier.gold{border-color:#ffd98c;background:rgba(255,217,140,.10);
+    box-shadow:0 0 16px rgba(255,217,140,.25)}
+  .tier.gold .tn{color:#ffd98c}
+  .tier svg{width:clamp(30px,8.6vw,40px);height:clamp(30px,8.6vw,40px)}
+  .tier .tn{font-family:var(--fS);font-weight:700;font-size:clamp(7.5px,2.1vw,9px);
+    letter-spacing:.1em;color:rgba(207,228,247,.85)}
+  .tier .chk{position:absolute;top:3px;right:4px;font-size:11px;color:#9fe8b8}
+  .tier .lk{position:absolute;top:4px;right:5px;width:10px;height:10px}
+  .tier.gold .glowtag{position:absolute;top:-8px;left:50%;transform:translateX(-50%) rotate(-2deg);
+    font-family:var(--fS);font-weight:700;font-size:clamp(7px,2vw,8.5px);letter-spacing:.1em;
+    background:#ffd98c;color:#4a3208;padding:1.5px 7px;border-radius:3px}
+  /* CTA: медь+патина, пружина */
+  #cta{pointer-events:auto;cursor:pointer;position:relative;border:none;outline:none;
+    width:100%;padding:clamp(13px,2vh,17px) 10px;border-radius:9px;
+    background:linear-gradient(178deg,var(--patinaHi) 0%,var(--patina) 48%,var(--patinaDk) 100%);
+    border:2.5px solid var(--copper);
+    color:#eafff8;font-family:var(--fS);font-weight:700;font-size:clamp(15.5px,4.7vw,20px);
+    letter-spacing:.08em;text-shadow:0 2px 0 rgba(16,50,42,.7);
+    box-shadow:inset 0 2px 0 rgba(230,255,246,.5), inset 0 -3px 4px rgba(10,40,32,.5),
+      0 5px 14px rgba(0,0,0,.5);
+    animation:springyC 2.6s ease-in-out infinite;transform-origin:50% 100%;margin-top:3px}
+  @keyframes springyC{0%,66%,100%{transform:scaleY(1)}
+    72%{transform:scaleY(.86) translateY(2px)}
+    78%{transform:scaleY(1.08) translateY(-2px)}
+    84%{transform:scaleY(.96)}
+    90%{transform:scaleY(1.02)}}
+  #cta .arr{display:inline-block;margin-left:5px;animation:arrhop 1.15s ease-in-out infinite}
+  @keyframes arrhop{0%,100%{transform:translateX(0)}55%{transform:translateX(7px)}}
+  #replay{pointer-events:auto;cursor:pointer;border:none;outline:none;
+    background:rgba(207,228,247,.08);color:var(--bpLine);font-family:var(--fD);font-style:italic;
+    font-variant:small-caps;font-weight:700;
+    font-size:clamp(12.5px,3.6vw,15px);letter-spacing:.05em;padding:7px 22px;
+    border:1.2px dashed rgba(207,228,247,.55);border-radius:5px}
+  #replay:active{transform:scale(.96)}
+  #endfoot{font-family:var(--fS);font-size:8.5px;color:rgba(207,228,247,.5);letter-spacing:.02em;text-align:center}
+
+  #toast{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);
+    transform:translateX(-50%) translateY(20px);
+    color:#3a2a10;font-family:var(--fS);font-weight:700;
+    font-size:clamp(11.5px,3.3vw,13.5px);padding:9px 16px;opacity:0;transition:all .3s ease;
+    z-index:50;pointer-events:none;white-space:nowrap}
+  #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* mute: шестерня-медальон */
+  #mute{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);left:12px;z-index:25;
+    width:46px;height:46px;display:flex;align-items:center;justify-content:center;cursor:pointer;
+    pointer-events:auto;border-radius:50%;
+    background:radial-gradient(circle at 38% 30%,var(--brassHi),var(--brass) 55%,var(--brassDk));
+    border:1.5px solid var(--brassDeep);
+    box-shadow:inset 0 1.5px 0 rgba(255,240,200,.8), inset 0 -2px 3px rgba(70,50,15,.5),
+      0 3px 8px rgba(20,10,4,.55)}
+  #mute::before{content:"";position:absolute;inset:-4px;border-radius:50%;
+    background:conic-gradient(var(--brassDk) 0 8deg,transparent 8deg 30deg,var(--brassDk) 30deg 38deg,transparent 38deg 60deg,var(--brassDk) 60deg 68deg,transparent 68deg 90deg,var(--brassDk) 90deg 98deg,transparent 98deg 120deg,var(--brassDk) 120deg 128deg,transparent 128deg 150deg,var(--brassDk) 150deg 158deg,transparent 158deg 180deg,var(--brassDk) 180deg 188deg,transparent 188deg 210deg,var(--brassDk) 210deg 218deg,transparent 218deg 240deg,var(--brassDk) 240deg 248deg,transparent 248deg 270deg,var(--brassDk) 270deg 278deg,transparent 278deg 300deg,var(--brassDk) 300deg 308deg,transparent 308deg 330deg,var(--brassDk) 330deg 338deg,transparent 338deg 360deg);
+    z-index:-1}
+  #mute svg{width:19px;height:19px}
+
+  #nocv{position:absolute;inset:0;z-index:60;display:none;align-items:center;justify-content:center;flex-direction:column;
+    gap:16px;background:linear-gradient(180deg,#4a2c1c,#2a1810);color:var(--cream);text-align:center;padding:24px;
+    font-family:var(--fD);font-variant:small-caps}
+
+  @media (orientation:landscape) and (max-height:520px){
+    #midbar{top:calc(env(safe-area-inset-top,0px) + 50px)}
+    .bp{flex-direction:row;flex-wrap:wrap;width:min(96vw,640px);gap:4px 16px;
+      justify-content:center;align-items:center;padding:12px 18px}
+    #bphdr{order:0}
+    .biglogo{flex:1;min-width:150px}
+    .biglogo .l1{font-size:22px}
+    #endtitle{width:auto;font-size:16px}
+    #endsub{width:100%;font-size:10px}
+    #evo{width:52%;min-width:270px;grid-template-columns:repeat(3,1fr);gap:5px}
+    .tier{padding:4px 3px}
+    .tier svg{width:26px;height:26px}
+    #cta{width:38%;min-width:220px;padding:10px;font-size:14px}
+    #replay{padding:5px 14px;font-size:11px}
+    #endfoot{width:100%}
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="cv"></canvas>
+
+  <div id="hud" class="noevents">
+    <div id="topbar">
+      <div id="logo" class="plaq">
+        <span class="l1">Cog &amp; Co.</span>
+        <span class="l2">fine clockwork · to order</span>
+      </div>
+      <div id="getpill">⚙ ORDER YOURS</div>
+    </div>
+
+    <div id="midbar">
+      <div class="stat plaq" id="orders"><svg viewBox="0 0 20 20"><rect x="3" y="2.5" width="14" height="15" rx="1.5" fill="#f2e6cc" stroke="#5e4620" stroke-width="1.2"/><path d="M6 6.5 h8 M6 9.5 h8 M6 12.5 h5" stroke="#8a6a30" stroke-width="1.3" stroke-linecap="round"/></svg><span>ORDERS&nbsp;<span id="ordn">0/3</span></span></div>
+      <div class="stat plaq" id="coins"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5" fill="#f0d08a" stroke="#8a6a30" stroke-width="1.4"/><circle cx="10" cy="10" r="4.8" fill="none" stroke="#b98d3e" stroke-width="1"/><path d="M10 6.8 v6.4 M8 8.4 h4 M8 11.6 h4" stroke="#8a6a30" stroke-width="1.2" stroke-linecap="round"/></svg><span id="coinn">0</span></div>
+    </div>
+
+    <div id="tut">
+      <svg id="hand" viewBox="0 0 84 74">
+        <path d="M16 26 Q40 12 66 24" fill="none" stroke="#f2e6cc" stroke-width="3" stroke-linecap="round" stroke-dasharray="1.5 8" opacity=".85"/>
+        <path d="M66 24 l-8 -4.5 M66 24 l-9 3.4" stroke="#f2e6cc" stroke-width="3" stroke-linecap="round" fill="none" opacity=".85"/>
+        <g transform="translate(34 46) rotate(-8)">
+          <path d="M-3 -9 c0 -3 4.6 -3 4.6 0 l0 8 c4 -1.6 13 1.4 13 7.5 c0 7 -4 12.5 -11 12.5 c-9 0 -12.5 -5 -14.5 -11 c-1.4 -4.2 -3.4 -8.6 -1.8 -10 c1.8 -1.6 4.2 .6 5.1 2.4 z"
+            fill="#fdfaf2" stroke="#8a6a30" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M1.6 -1 l0 -8 M6.6 0 l0 -5.6 c0 -3 4.4 -3 4.4 0 l0 6.8 M11 1.4 l0 -4 c0 -2.8 4.2 -2.8 4.2 0 l0 5.6"
+            fill="#fdfaf2" stroke="#8a6a30" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M-14 16 q7 3.5 24 1.5" fill="none" stroke="#c9a35a" stroke-width="2.4"/>
+        </g>
+      </svg>
+      <div class="label plaq">DRAG TO MERGE!</div>
+    </div>
+
+    <div id="banner"></div>
+    <div id="subbanner" class="plaq"></div>
+  </div>
+
+  <div id="floaters" class="noevents"></div>
+
+  <div id="endcard">
+    <div class="bp">
+      <div id="bphdr"><span>PATENT SHEET № 9</span><span id="bpdate">EST. 1887</span></div>
+      <div class="biglogo"><span class="l1">Cog &amp; Co.</span><span class="l2">fine clockwork · to order</span></div>
+      <div id="endtitle">★★★ MASTER CLOCKSMITH</div>
+      <div id="endsub">the automaton line — 3 of 9 patents crafted</div>
+      <div id="evo"></div>
+      <button id="cta">UNLOCK TIER 6<span class="arr">→</span></button>
+      <button id="replay">⟲ new shift</button>
+      <div id="endfoot">Concept playable demo — portfolio piece by MCT. Not a real app store product.</div>
+    </div>
+  </div>
+
+  <div id="flash"></div>
+  <div id="toast" class="plaq"></div>
+  <div id="mute"><svg viewBox="0 0 24 24" id="muteicon"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="#3a2a10"/><path id="mwave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" stroke="#3a2a10" stroke-width="2" fill="none" stroke-linecap="round"/></svg></div>
+
+  <div id="nocv"><h1>Cog &amp; Co.</h1><p>Your browser can't run this ad.<br>Download the game to play!</p></div>
+</div>
+
+<script>
+/* COG & CO. — utils, constants, данные линеек/заказов/чертежа */
+'use strict';
+
+function makeRng(seed){
+  let a = seed >>> 0;
+  return function(){
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+const U = {
+  clamp:(v,a,b)=>v<a?a:(v>b?b:v),
+  lerp:(a,b,t)=>a+(b-a)*t,
+  damp:(a,b,lambda,dt)=>U.lerp(a,b,1-Math.exp(-lambda*dt)),
+  easeOutCubic:t=>1-Math.pow(1-t,3),
+  easeInCubic:t=>t*t*t,
+  easeOutBack:t=>{const c=1.70158;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2);},
+  easeInOut:t=>t<0.5?2*t*t:1-Math.pow(-2*t+2,2)/2,
+  d2:(ax,ay,bx,by)=>{const dx=ax-bx,dy=ay-by;return dx*dx+dy*dy;},
+};
+
+// доска 5×4
+const BOARD = { cols:5, rows:4 };
+
+// сцена (портрет-нативная, FIT-скейл, по бокам деревянные панели)
+const SCENE = {
+  W:430, H:930,
+  counterTop:176, counterBot:300,
+  custY:216, custSlots:[86, 215, 344],
+  cell:72, gap:6,
+  get boardW(){ return BOARD.cols*this.cell+(BOARD.cols-1)*this.gap; },
+  get boardX(){ return (this.W-this.boardW)/2; },
+  boardY:368,
+  dispX:376, dispY:748,
+};
+
+// линейки: g=gears, t=timepieces, a=automata (имена для флоатеров/пузырей)
+const LINES = {
+  g: ['','Cog','Gearbox','Grand Mechanism'],
+  t: ['','Winding Key','Pocket Watch','Carriage Clock'],
+  a: ['','Mainspring','Wind-up Chick','Songbird'],
+};
+
+// стартовая раскладка (null|{ln,tier})
+const START_BOARD = [
+  ['g1','g1',null,'t1','t1'],
+  [null,'a1',null,null,'t1'],
+  ['t1',null,'g1',null,'a1'],
+  [null,null,null,'g1',null],
+];
+
+// диспенсер: 3 заряда, что выдаёт по порядку
+const SPAWN_SEQ = ['a1','a1','g1'];
+
+// заказы: need = [[линейка, тир], ...]; patience сек; fast = ×2 скорость терпения
+const ORDERS = [
+  { who:'owl',   need:[['g',2]],            patience:12, reward:25 },
+  { who:'fox',   need:[['t',3]],            patience:16, reward:50 },
+  { who:'mouse', need:[['g',2],['a',3]],    patience:20, reward:80, fast:true }, // ×2 расход = 10 реальных секунд
+  { who:'baron', need:[['a',6]],            patience:99, reward:0, impossible:true },
+];
+
+const CUSTOMER_NAMES = { owl:'Prof. Hoot', fox:'Lady Vixen', mouse:'Pip the Post', baron:'BARON BROCK' };
+
+// ---- эндкард: линия автоматонов, 9 патентов (чертёжные line-art иконки, viewBox 48) ----
+const EVO = [
+  { nm:'MAINSPRING',  ic:'<path d="M24 34 c-7 0 -11 -5 -11 -10 c0 -6 5 -9 11 -9 c5 0 8 3 8 7 c0 4 -3 6 -7 6 c-3 0 -5 -2 -5 -4" fill="none" stroke-width="2.6"/><path d="M24 34 v6" stroke-width="2.6"/>' },
+  { nm:'WIND-UP CHICK',ic:'<circle cx="22" cy="26" r="9" fill="none" stroke-width="2.4"/><circle cx="22" cy="17" r="5.5" fill="none" stroke-width="2.4"/><path d="M27 16 l4 1.4 -4 1.2" stroke-width="2.2" fill="none"/><path d="M33 26 a5 4 0 0 1 5 -1" fill="none" stroke-width="2.2"/><path d="M19 35.5 v4 M25 35.5 v4" stroke-width="2.2"/>' },
+  { nm:'SONGBIRD',    ic:'<path d="M14 28 c0 -7 5 -11 10 -11 c6 0 9 4 9 9 c0 7 -6 10 -12 10 c-4 0 -7 -3 -7 -8z" fill="none" stroke-width="2.4"/><circle cx="28" cy="14" r="4.5" fill="none" stroke-width="2.2"/><path d="M32 13 l4.5 1.5 -4.5 1.4" fill="none" stroke-width="2"/><path d="M38 22 v-5 m0 0 a2.5 2.5 0 1 1 -2.5 -2.5" fill="none" stroke-width="1.8"/><path d="M20 36 v4 M26 36 v4" stroke-width="2"/>' },
+  { nm:'CLOCK OWL',   ic:'<path d="M15 34 v-14 a9 9 0 0 1 18 0 v14 z" fill="none" stroke-width="2.4"/><circle cx="20.5" cy="21" r="3.4" fill="none" stroke-width="2"/><circle cx="27.5" cy="21" r="3.4" fill="none" stroke-width="2"/><path d="M15 20 l-3 -4 M33 20 l3 -4" stroke-width="2.2"/><path d="M22.5 27 l1.5 2 1.5 -2" fill="none" stroke-width="1.8"/>' },
+  { nm:'SILVER SWAN', ic:'<path d="M14 32 c8 3 16 3 20 -2 c3 -4 0 -7 -3 -7 c-3 0 -4 2 -3 4" fill="none" stroke-width="2.4"/><path d="M28 23 c0 -6 -2 -9 -6 -10 c-3 -0.8 -5 1 -5 3 c0 2 2 3 4 2.6" fill="none" stroke-width="2.4"/><circle cx="19" cy="14.5" r="2.8" fill="none" stroke-width="2"/><path d="M14 36 h20" stroke-width="2"/>' },
+  { nm:'GOLD AUTOMATON', ic:'<rect x="17" y="12" width="14" height="12" rx="3" fill="none" stroke-width="2.4"/><circle cx="21.5" cy="17.5" r="1.6"/><circle cx="26.5" cy="17.5" r="1.6"/><path d="M24 24 v4 M16 30 h16 M18 28 l-3 8 M30 28 l3 8 M24 28 v9" stroke-width="2.4" fill="none"/><path d="M20 9 l4 -4 4 4" fill="none" stroke-width="2.2"/>' },
+  { nm:'PEACOCK',     ic:'<circle cx="24" cy="28" r="6" fill="none" stroke-width="2.4"/><path d="M24 22 a14 14 0 0 0 -12 -7 M24 22 a14 14 0 0 1 12 -7 M24 21 v-11" fill="none" stroke-width="2.2"/><circle cx="12" cy="14" r="2" fill="none" stroke-width="1.6"/><circle cx="36" cy="14" r="2" fill="none" stroke-width="1.6"/><circle cx="24" cy="9" r="2" fill="none" stroke-width="1.6"/>' },
+  { nm:'CELESTIAL HERON', ic:'<path d="M18 38 c2 -8 1 -14 6 -18 c4 -3 9 -2 10 2 c0.8 3 -2 5 -4 4" fill="none" stroke-width="2.4"/><path d="M30 20 l7 -3" stroke-width="2.2"/><path d="M18 38 h12" stroke-width="2"/><circle cx="31" cy="18" r="1.6"/><path d="M12 12 l2 2 M36 8 l2 2 M40 26 l2 2" stroke-width="1.6"/>' },
+  { nm:'PHOENIX ENGINE', ic:'<path d="M24 40 c-8 -4 -11 -10 -9 -16 c1.5 -5 6 -8 9 -14 c3 6 7.5 9 9 14 c2 6 -1 12 -9 16z" fill="none" stroke-width="2.4"/><path d="M24 34 c-3 -2 -4 -5 -2 -8 c0.8 -1.4 2 -2.4 2 -4 c0 1.6 1.2 2.6 2 4 c2 3 1 6 -2 8z" fill="none" stroke-width="2"/>' },
+];
+
+function fmtCoins(n){ return String(n); }
+
+</script>
+<script>
+/* COG & CO. — звук: Ab-МАЖОР «часовой гавот» 108bpm — метроном тик-так, клавесин-остинато,
+   мягкий бас, куранты; твист — метроном ×2 и минор. SFX: колокольчик прилавка, пружины,
+   монеты, бормотание заказчиков, куранты-фанфара, один печальный удар на lose. */
+'use strict';
+
+const AUDIO = (function(){
+  let ctx=null, master=null, musicG=null, sfxG=null;
+  let muted=false, started=false;
+  let scene='play';
+  let schedTimer=null, nextT=0, step=0;
+  const TEMPO=108, SPB=60/TEMPO, S16=SPB/4;
+  let noiseB=null;
+
+  const N={
+    Ab2:103.83, Eb2:77.78, F2:87.31, Db2:69.30, C3:130.81,
+    Ab3:207.65, Bb3:233.08, C4:261.63, Db4:277.18, Eb4:311.13, F4:349.23, G4:392.0,
+    Ab4:415.30, Bb4:466.16, C5:523.25, Db5:554.37, Eb5:622.25, F5:698.46,
+    Ab5:830.61, C6:1046.5, Eb6:1244.51,
+  };
+
+  function ensure(){
+    if(started){ if(ctx&&ctx.state==='suspended') ctx.resume(); return; }
+    try{ ctx=new (window.AudioContext||window.webkitAudioContext)(); }
+    catch(e){ return; }
+    started=true;
+    master=ctx.createGain(); master.gain.value=muted?0:0.9;
+    const comp=ctx.createDynamicsCompressor();
+    comp.threshold.value=-15; comp.knee.value=20; comp.ratio.value=7;
+    master.connect(comp); comp.connect(ctx.destination);
+    musicG=ctx.createGain(); musicG.gain.value=0.32; musicG.connect(master);
+    sfxG=ctx.createGain(); sfxG.gain.value=0.9; sfxG.connect(master);
+    noiseB=ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const d=noiseB.getChannelData(0);
+    for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+    nextT=ctx.currentTime+0.06; step=0;
+    schedTimer=setInterval(schedule, 42);
+    sfx('bell');
+  }
+
+  // ---------- инструменты ----------
+  function harpsi(f,t,vol){
+    [1,2.01].forEach((m,i)=>{
+      const o=ctx.createOscillator(); o.type='sawtooth'; o.frequency.value=f*m;
+      const lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=3400; lp.Q.value=0.4;
+      const g=ctx.createGain();
+      const v=vol*(i?0.35:1);
+      g.gain.setValueAtTime(v,t);
+      g.gain.exponentialRampToValueAtTime(0.001,t+0.34);
+      o.connect(lp); lp.connect(g); g.connect(musicG);
+      o.start(t); o.stop(t+0.36);
+    });
+  }
+  function bass(f,t,dur,vol){
+    const o=ctx.createOscillator(); o.type='triangle'; o.frequency.value=f;
+    const g=ctx.createGain();
+    g.gain.setValueAtTime(0,t);
+    g.gain.linearRampToValueAtTime(vol,t+0.015);
+    g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+    o.connect(g); g.connect(musicG);
+    o.start(t); o.stop(t+dur+0.03);
+  }
+  function tick(t,hi,vol,dest){
+    const o=ctx.createOscillator(); o.type='square'; o.frequency.value=hi?1250:880;
+    const o2=ctx.createOscillator(); o2.type='sine'; o2.frequency.value=hi?640:470;
+    const g=ctx.createGain();
+    g.gain.setValueAtTime(vol||0.11,t);
+    g.gain.exponentialRampToValueAtTime(0.001,t+0.035);
+    o.connect(g); o2.connect(g); g.connect(dest||musicG);
+    o.start(t); o.stop(t+0.05); o2.start(t); o2.stop(t+0.05);
+  }
+  function chime(f,t,vol,dest){
+    [[1,1],[2.76,0.4],[5.4,0.15]].forEach(p=>{
+      const o=ctx.createOscillator(); o.type='sine'; o.frequency.value=f*p[0];
+      const g=ctx.createGain();
+      g.gain.setValueAtTime((vol||0.3)*p[1],t);
+      g.gain.exponentialRampToValueAtTime(0.001,t+1.1/Math.sqrt(p[0]));
+      o.connect(g); g.connect(dest||sfxG);
+      o.start(t); o.stop(t+1.2);
+    });
+  }
+  function boing(t,f0,vol,dur){
+    const o=ctx.createOscillator(); o.type='triangle'; o.frequency.value=f0||280;
+    const vib=ctx.createOscillator(); vib.frequency.setValueAtTime(16,t);
+    vib.frequency.exponentialRampToValueAtTime(5,t+(dur||0.5));
+    const vg=ctx.createGain(); vg.gain.setValueAtTime(f0*0.35,t);
+    vg.gain.exponentialRampToValueAtTime(f0*0.03,t+(dur||0.5));
+    vib.connect(vg); vg.connect(o.frequency);
+    const g=ctx.createGain();
+    g.gain.setValueAtTime(vol||0.3,t);
+    g.gain.exponentialRampToValueAtTime(0.001,t+(dur||0.5));
+    o.connect(g); g.connect(sfxG);
+    o.start(t); o.stop(t+(dur||0.5)+0.05);
+    vib.start(t); vib.stop(t+(dur||0.5)+0.05);
+  }
+  function clink(t,vol){
+    const f=2400+Math.random()*900;
+    const o=ctx.createOscillator(); o.type='sine'; o.frequency.value=f;
+    const o2=ctx.createOscillator(); o2.type='sine'; o2.frequency.value=f*1.51;
+    const g=ctx.createGain();
+    g.gain.setValueAtTime(vol||0.2,t);
+    g.gain.exponentialRampToValueAtTime(0.001,t+0.14);
+    o.connect(g); o2.connect(g); g.connect(sfxG);
+    o.start(t); o.stop(t+0.16); o2.start(t); o2.stop(t+0.16);
+  }
+  function bassoon(t,f0,f1,dur,vol){
+    const o=ctx.createOscillator(); o.type='sawtooth';
+    o.frequency.setValueAtTime(f0,t);
+    if(f1) o.frequency.setTargetAtTime(f1,t+dur*0.3,0.08);
+    const lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=640; lp.Q.value=2.4;
+    const g=ctx.createGain();
+    g.gain.setValueAtTime(0,t);
+    g.gain.linearRampToValueAtTime(vol,t+0.04);
+    g.gain.setValueAtTime(vol,t+dur-0.08);
+    g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+    o.connect(lp); lp.connect(g); g.connect(sfxG);
+    o.start(t); o.stop(t+dur+0.05);
+  }
+  function nz(t,dur,type,f0,f1,vol,Q){
+    const s=ctx.createBufferSource(); s.buffer=noiseB; s.loop=true;
+    const f=ctx.createBiquadFilter(); f.type=type; f.Q.value=Q||1;
+    f.frequency.setValueAtTime(f0,t);
+    if(f1!==undefined) f.frequency.exponentialRampToValueAtTime(Math.max(40,f1),t+dur);
+    const g=ctx.createGain();
+    g.gain.setValueAtTime(0,t);
+    g.gain.linearRampToValueAtTime(vol,t+0.01);
+    g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+    s.connect(f); f.connect(g); g.connect(sfxG);
+    s.start(t,Math.random()*0.5); s.stop(t+dur+0.05);
+  }
+
+  // ---------- секвенсор: Ab | Eb | Fm | Db ----------
+  const PROG=[
+    { b:N.Ab2, arp:[N.Ab3,N.C4,N.Eb4,N.Ab4,N.C5,N.Ab4,N.Eb4,N.C4] },
+    { b:N.Eb2, arp:[N.G4*0.5,N.Bb3,N.Eb4,N.G4,N.Bb4,N.G4,N.Eb4,N.Bb3] },
+    { b:N.F2,  arp:[N.F4*0.5,N.Ab3,N.C4,N.F4,N.Ab4,N.F4,N.C4,N.Ab3] },
+    { b:N.Db2, arp:[N.Db4*0.5,N.F4*0.5,N.Ab3,N.Db4,N.F4,N.Db4,N.Ab3,N.F4*0.5] },
+  ];
+  const MINOR=[
+    { b:N.F2,  arp:[N.F4*0.5,N.Ab3,N.C4,N.Ab3] },
+    { b:N.Db2, arp:[N.Db4*0.5,N.F4*0.5,N.Ab3,N.F4*0.5] },
+  ];
+
+  let cyc=0;
+  function schedule(){
+    if(!ctx) return;
+    while(nextT < ctx.currentTime+0.14){
+      stepFn(step, nextT);
+      nextT+=S16;
+      step=(step+1)%64;
+      if(step===0) cyc++;
+    }
+  }
+
+  function stepFn(s,t){
+    const bar=Math.floor(s/16), sub=s%16;
+    if(scene==='play'||scene==='winCard'){
+      const q=scene==='winCard'?0.55:1;
+      const ch=PROG[bar];
+      if(sub%2===0) tick(t,(sub%4===0),0.1*q);
+      if(sub===0) bass(ch.b,t,SPB*0.9,0.4*q);
+      if(sub===8) bass(ch.b*1.5,t,SPB*0.6,0.25*q);
+      if(sub%2===0) harpsi(ch.arp[(sub/2)%8],t,(sub===0?0.16:0.10)*q);
+      if(scene==='play'&&bar===3&&sub===12&&cyc%2===1){
+        chime(N.Ab5,t,0.1,musicG); chime(N.Eb5,t+S16,0.08,musicG);
+      }
+    } else if(scene==='twist'){
+      const ch=MINOR[bar%2];
+      tick(t,(sub%2===0),0.13);
+      if(sub%4===0) bass(ch.b,t,SPB*0.5,0.42);
+      if(sub%1===0&&sub%2===1) harpsi(ch.arp[(sub>>2)%4]*(sub%8>4?2:1),t,0.09);
+      if(sub===0&&bar%2===1) chime(N.C6,t,0.07,musicG);
+    } else if(scene==='loseCard'){
+      if(s===0){ chime(N.Ab4*0.5,t,0.3,musicG); }
+      if(bar===2&&sub===0) harpsi(N.F4*0.5,t,0.1);
+    }
+    // 'none' — тишина
+  }
+
+  // ---------- SFX ----------
+  function sfx(name,arg){
+    if(!ctx) return;
+    const t=ctx.currentTime+0.01;
+    switch(name){
+      case 'bell': // колокольчик прилавка: дзынь-дзынь
+        chime(N.Eb6,t,0.32); chime(N.Eb6,t+0.16,0.22);
+        break;
+      case 'pick':
+        tick(t,true,0.3,sfxG);
+        break;
+      case 'place':
+        tick(t,false,0.32,sfxG);
+        boing(t+0.01,200,0.06,0.16);
+        break;
+      case 'merge': {
+        const nt=arg||2;
+        const base=nt===2?N.Ab4:N.C5;
+        chime(base,t,0.3);
+        chime(base*1.5,t+0.07,0.26);
+        boing(t,340+nt*60,0.2,0.35);
+        nz(t,0.12,'highpass',5200,7000,0.12);
+        break;
+      }
+      case 'nope':
+        bassoon(t,180,150,0.16,0.22);
+        boing(t,140,0.14,0.24);
+        break;
+      case 'deliver':
+        nz(t,0.2,'bandpass',900,2400,0.16,1.4);
+        break;
+      case 'check':
+        chime(N.C6,t,0.24);
+        break;
+      case 'orderDone':
+        chime(N.Ab4,t,0.26); chime(N.C5,t+0.09,0.26); chime(N.Eb5,t+0.18,0.3); chime(N.Ab5,t+0.3,0.34);
+        break;
+      case 'coins':
+        for(let i=0;i<5;i++) clink(t+i*0.06+Math.random()*0.02,0.16);
+        break;
+      case 'grumble':
+        bassoon(t,170,140,0.3,0.24);
+        break;
+      case 'grumpy':
+        bassoon(t,200,120,0.55,0.3);
+        boing(t+0.25,110,0.12,0.3);
+        break;
+      case 'spawn':
+        nz(t,0.14,'lowpass',700,180,0.2);
+        boing(t+0.05,320,0.28,0.45);
+        break;
+      case 'slowmo':
+        nz(t,0.5,'lowpass',1500,150,0.22);
+        break;
+      case 'salute':
+        [N.Ab4,N.C5,N.Eb5,N.Ab5,N.C6].forEach((f,i)=>chime(f,t+i*0.08,0.24));
+        for(let i=0;i<8;i++) clink(t+0.1+i*0.07,0.14);
+        break;
+      case 'baron':
+        bassoon(t,120,80,0.8,0.34);
+        chime(N.Ab4*0.5,t+0.15,0.3);
+        break;
+      case 'dramatic': {
+        // низкий минорный кластер + гонг
+        [N.F2,N.Ab2,N.C3].forEach(f=>bass(f,t,1.4,0.22));
+        chime(N.Ab4*0.25,t,0.36);
+        nz(t,0.8,'lowpass',400,90,0.2);
+        break;
+      }
+      case 'fanfare': {
+        // куранты: четверти Ab-мотив + финал-аккорд + монеты
+        const seq=[[N.Ab4,0],[N.C5,0.32],[N.Bb4,0.64],[N.Eb5,0.96]];
+        seq.forEach(sn=>chime(sn[0],t+sn[1],0.3));
+        [N.Ab4,N.C5,N.Eb5].forEach(f=>chime(f,t+1.45,0.28));
+        for(let i=0;i<6;i++) clink(t+1.5+i*0.07,0.13);
+        break;
+      }
+      case 'lose':
+        chime(N.Ab4*0.25,t,0.45);
+        boing(t+0.5,90,0.2,0.9);
+        break;
+      case 'uiTap':
+        tick(t,true,0.3,sfxG);
+        break;
+    }
+  }
+
+  function setScene(s){ scene=s; }
+  function toggleMute(){
+    muted=!muted;
+    if(master) master.gain.value=muted?0:0.9;
+    return muted;
+  }
+
+  return { ensure, sfx, setScene, toggleMute, get muted(){return muted;} };
+})();
+
+</script>
+<script>
+/* COG & CO. — арт максимального качества: мастерская-фон, латунные предметы,
+   звери-заказчики. Рецепт: обводка в тон, двухтоновый металл с бликами,
+   канвасы с запасом полей (ничего не обрезается), тёплый ламповый свет. */
+'use strict';
+
+const ART = (function(){
+  const S = {};
+  let bg = null;
+  const SC = 2;
+  const OUT = '#2a1a0c';
+
+  function cnv(w,h){ const c=document.createElement('canvas'); c.width=w*SC; c.height=h*SC; return c; }
+  function ctx2(c){ const x=c.getContext('2d'); x.scale(SC,SC); x.lineJoin='round'; x.lineCap='round'; return x; }
+
+  // латунный градиент в область
+  function brassGrad(x,x0,y0,x1,y1,dark){
+    const g=x.createLinearGradient(x0,y0,x1,y1);
+    if(dark){ g.addColorStop(0,'#a8834a'); g.addColorStop(0.5,'#8a6a30'); g.addColorStop(1,'#5e4620'); }
+    else { g.addColorStop(0,'#f6dfa0'); g.addColorStop(0.45,'#c9a35a'); g.addColorStop(1,'#8a6a30'); }
+    return g;
+  }
+  function copperGrad(x,x0,y0,x1,y1){
+    const g=x.createLinearGradient(x0,y0,x1,y1);
+    g.addColorStop(0,'#e8a878'); g.addColorStop(0.5,'#c47a4a'); g.addColorStop(1,'#8e4f2a');
+    return g;
+  }
+
+  // зубчатое колесо с фаской, спицами и бликом
+  function gear(x, cx, cy, r, teeth, opts){
+    opts=opts||{};
+    const ir=r*0.82, tr=r*1.16, hub=r*(opts.hub||0.3);
+    x.save();
+    x.translate(cx,cy);
+    x.rotate(opts.rot||0);
+    x.beginPath();
+    for(let i=0;i<teeth;i++){
+      const a0=i/teeth*Math.PI*2, a1=(i+0.38)/teeth*Math.PI*2, a2=(i+0.5)/teeth*Math.PI*2, a3=(i+0.88)/teeth*Math.PI*2;
+      x.lineTo(Math.cos(a0)*ir, Math.sin(a0)*ir);
+      x.lineTo(Math.cos(a0)*tr*0.97, Math.sin(a0)*tr*0.97);
+      x.lineTo(Math.cos(a1)*tr, Math.sin(a1)*tr);
+      x.lineTo(Math.cos(a2)*tr*0.97, Math.sin(a2)*tr*0.97);
+      x.lineTo(Math.cos(a2)*ir, Math.sin(a2)*ir);
+      x.arc(0,0,ir,a2,a3);
+    }
+    x.closePath();
+    x.fillStyle=opts.copper? copperGrad(x,-r,-r,r,r) : brassGrad(x,-r,-r,r,r,opts.dark);
+    x.fill();
+    x.strokeStyle=OUT; x.lineWidth=opts.lw||2;
+    x.stroke();
+    // тарелка
+    x.beginPath(); x.arc(0,0,ir*0.94,0,7);
+    x.fillStyle='rgba(94,70,32,.35)'; x.fill();
+    // спицы
+    const spokes=opts.spokes===undefined?4:opts.spokes;
+    if(spokes){
+      x.fillStyle=opts.copper? copperGrad(x,-r,-r,r,r): brassGrad(x,-r,-r,r,r,opts.dark);
+      for(let i=0;i<spokes;i++){
+        const a=i/spokes*Math.PI*2+Math.PI/spokes;
+        x.save(); x.rotate(a);
+        x.beginPath();
+        x.moveTo(-r*0.13,0); x.lineTo(-r*0.08,-ir*0.9);
+        x.lineTo(r*0.08,-ir*0.9); x.lineTo(r*0.13,0);
+        x.closePath(); x.fill();
+        x.strokeStyle='rgba(42,26,12,.55)'; x.lineWidth=1; x.stroke();
+        x.restore();
+      }
+    }
+    // ступица
+    x.beginPath(); x.arc(0,0,hub,0,7);
+    x.fillStyle=brassGrad(x,-hub,-hub,hub,hub,opts.dark);
+    x.fill(); x.strokeStyle=OUT; x.lineWidth=1.6; x.stroke();
+    x.beginPath(); x.arc(0,0,hub*0.42,0,7);
+    x.fillStyle='#3a2a10'; x.fill();
+    // блик-дуга
+    x.strokeStyle='rgba(255,244,214,.75)'; x.lineWidth=r*0.13;
+    x.beginPath(); x.arc(0,0,r*0.99,-Math.PI*0.78,-Math.PI*0.5); x.stroke();
+    x.restore();
+  }
+
+  // ---------------- ПРЕДМЕТЫ (84×84, центр 42,42) ----------------
+  function itemCanvas(draw){
+    const c=cnv(84,84), x=ctx2(c);
+    x.translate(42,42);
+    draw(x);
+    return c;
+  }
+
+  function drawG1(){ return itemCanvas(x=>{
+    gear(x,0,2,22,9,{rot:0.22});
+  }); }
+
+  function drawG2(){ return itemCanvas(x=>{
+    // тёмная плита-основание
+    x.fillStyle='#4a3a24'; x.strokeStyle=OUT; x.lineWidth=2;
+    rr(x,-26,8,52,16,4); x.fill(); x.stroke();
+    x.fillStyle='rgba(255,240,200,.18)';
+    rr(x,-24,9.5,48,3.5,2); x.fill();
+    gear(x,-11,-6,17,8,{rot:0.1});
+    gear(x,13,2,12,7,{copper:true,rot:0.45,lw:1.8});
+  }); }
+
+  function drawG3(){ return itemCanvas(x=>{
+    // рама механизма
+    x.fillStyle='#463222'; x.strokeStyle=OUT; x.lineWidth=2.2;
+    rr(x,-30,-24,60,54,6); x.fill(); x.stroke();
+    x.fillStyle='rgba(20,12,6,.5)';
+    rr(x,-25,-19,50,44,4); x.fill();
+    // латунные уголки
+    x.fillStyle=brassGrad(x,-30,-24,-18,-12);
+    [[-30,-24],[18,-24],[-30,18],[18,18]].forEach(p=>{
+      rr(x,p[0],p[1],12,12,3); x.fill();
+      x.strokeStyle=OUT; x.lineWidth=1.4; x.stroke();
+    });
+    gear(x,-10,-2,13,8,{rot:0.3,lw:1.7});
+    gear(x,10,6,9.5,7,{copper:true,rot:0.05,lw:1.5});
+    gear(x,8,-13,7,6,{dark:true,rot:0.5,lw:1.4,spokes:0,hub:0.34});
+    // маятник
+    x.strokeStyle='#c9a35a'; x.lineWidth=1.8;
+    x.beginPath(); x.moveTo(-18,10); x.lineTo(-22,22); x.stroke();
+    x.fillStyle=brassGrad(x,-26,18,-18,26);
+    x.beginPath(); x.arc(-22,24,3.6,0,7); x.fill();
+    x.strokeStyle=OUT; x.lineWidth=1.3; x.stroke();
+  }); }
+
+  function drawT1(){ return itemCanvas(x=>{
+    x.save(); x.rotate(0.5);
+    // стержень
+    x.fillStyle=brassGrad(x,-3,0,3,0);
+    rr(x,-2.6,-6,5.2,26,2); x.fill();
+    x.strokeStyle=OUT; x.lineWidth=1.8; x.stroke();
+    // бородка
+    x.fillStyle=brassGrad(x,0,16,0,26,true);
+    rr(x,-7.5,14,6,8,1.5); x.fill(); x.stroke();
+    rr(x,1.5,17,6,5,1.5); x.fill(); x.stroke();
+    // головка-бант (две петли)
+    x.lineWidth=5.4; x.strokeStyle=OUT;
+    x.beginPath(); x.ellipse(-8,-14,8.5,10,0.5,0,7); x.stroke();
+    x.beginPath(); x.ellipse(8,-14,8.5,10,-0.5,0,7); x.stroke();
+    x.lineWidth=3.2; x.strokeStyle='#c9a35a';
+    x.beginPath(); x.ellipse(-8,-14,8.5,10,0.5,0,7); x.stroke();
+    x.beginPath(); x.ellipse(8,-14,8.5,10,-0.5,0,7); x.stroke();
+    x.strokeStyle='rgba(255,244,214,.8)'; x.lineWidth=1.2;
+    x.beginPath(); x.ellipse(-8,-14,8.5,10,0.5,-2.4,-1.2); x.stroke();
+    x.beginPath(); x.ellipse(8,-14,8.5,10,-0.5,-2.2,-1.0); x.stroke();
+    // колечко в центре банта
+    x.fillStyle=brassGrad(x,-3,-18,3,-10);
+    x.beginPath(); x.arc(0,-13,3.4,0,7); x.fill();
+    x.strokeStyle=OUT; x.lineWidth=1.4; x.stroke();
+    x.restore();
+  }); }
+
+  function drawT2(){ return itemCanvas(x=>{
+    // цепочка
+    x.strokeStyle='#8a6a30'; x.lineWidth=2;
+    x.beginPath(); x.moveTo(14,-20); x.quadraticCurveTo(26,-14, 24,0); x.stroke();
+    x.fillStyle='#c9a35a';
+    [[16,-19],[21,-14],[23.5,-7],[24,0]].forEach(p=>{
+      x.beginPath(); x.arc(p[0],p[1],2,0,7); x.fill();
+    });
+    // заводная головка + ушко
+    x.fillStyle=brassGrad(x,-2,-30,4,-22);
+    rr(x,-3.5,-28,7,6,2); x.fill();
+    x.strokeStyle=OUT; x.lineWidth=1.6; x.stroke();
+    x.strokeStyle='#8a6a30'; x.lineWidth=2.4;
+    x.beginPath(); x.arc(0,-31,3,0,7); x.stroke();
+    // корпус
+    x.beginPath(); x.arc(0,0,21.5,0,7);
+    x.fillStyle=brassGrad(x,-21,-21,21,21);
+    x.fill(); x.strokeStyle=OUT; x.lineWidth=2.2; x.stroke();
+    // безель
+    x.beginPath(); x.arc(0,0,17.8,0,7);
+    x.strokeStyle='#8a6a30'; x.lineWidth=1.6; x.stroke();
+    // циферблат-эмаль
+    x.beginPath(); x.arc(0,0,16.4,0,7);
+    const eg=x.createRadialGradient(-5,-6,2,0,0,17);
+    eg.addColorStop(0,'#fffdf4'); eg.addColorStop(1,'#e8dcc0');
+    x.fillStyle=eg; x.fill();
+    // метки
+    x.strokeStyle='#4a3a24'; x.lineWidth=1.6;
+    for(let i=0;i<12;i++){
+      const a=i/12*Math.PI*2;
+      const l=i%3===0?3.4:1.8;
+      x.beginPath();
+      x.moveTo(Math.sin(a)*(15-l),-Math.cos(a)*(15-l));
+      x.lineTo(Math.sin(a)*15,-Math.cos(a)*15);
+      x.stroke();
+    }
+    // стрелки
+    x.strokeStyle='#2e2318'; x.lineWidth=2.2;
+    x.beginPath(); x.moveTo(0,0); x.lineTo(6.5,-7); x.stroke();
+    x.lineWidth=1.7;
+    x.beginPath(); x.moveTo(0,0); x.lineTo(-4,9.5); x.stroke();
+    x.fillStyle='#2e2318'; x.beginPath(); x.arc(0,0,2,0,7); x.fill();
+    // блик стекла
+    x.strokeStyle='rgba(255,255,255,.7)'; x.lineWidth=2.6;
+    x.beginPath(); x.arc(0,0,13,-2.5,-1.7); x.stroke();
+  }); }
+
+  function drawT3(){ return itemCanvas(x=>{
+    // ручка сверху
+    x.strokeStyle=OUT; x.lineWidth=5.6;
+    x.beginPath(); x.moveTo(-9,-24); x.quadraticCurveTo(0,-33.5, 9,-24); x.stroke();
+    x.strokeStyle='#c9a35a'; x.lineWidth=3;
+    x.beginPath(); x.moveTo(-9,-24); x.quadraticCurveTo(0,-33.5, 9,-24); x.stroke();
+    x.strokeStyle='rgba(255,244,214,.7)'; x.lineWidth=1.1;
+    x.beginPath(); x.moveTo(-7.5,-24.6); x.quadraticCurveTo(0,-32.4, 7.5,-24.6); x.stroke();
+    // корпус каретных часов
+    x.fillStyle=brassGrad(x,-20,-24,20,26);
+    rr(x,-19,-23,38,46,4); x.fill();
+    x.strokeStyle=OUT; x.lineWidth=2.2; x.stroke();
+    // филёнка
+    x.strokeStyle='#8a6a30'; x.lineWidth=1.6;
+    rr(x,-15.5,-19.5,31,39,2.5); x.stroke();
+    // циферблат
+    x.beginPath(); x.arc(0,-1,12.6,0,7);
+    const eg=x.createRadialGradient(-4,-5,2,0,-1,13);
+    eg.addColorStop(0,'#fffdf4'); eg.addColorStop(1,'#e8dcc0');
+    x.fillStyle=eg; x.fill();
+    x.strokeStyle='#8a6a30'; x.lineWidth=1.6; x.stroke();
+    x.strokeStyle='#4a3a24'; x.lineWidth=1.4;
+    for(let i=0;i<12;i++){
+      const a=i/12*Math.PI*2;
+      const l=i%3===0?2.8:1.5;
+      x.beginPath();
+      x.moveTo(Math.sin(a)*(11-l),-1-Math.cos(a)*(11-l));
+      x.lineTo(Math.sin(a)*11,-1-Math.cos(a)*11);
+      x.stroke();
+    }
+    x.strokeStyle='#2e2318'; x.lineWidth=2;
+    x.beginPath(); x.moveTo(0,-1); x.lineTo(5,-6.4); x.stroke();
+    x.lineWidth=1.5;
+    x.beginPath(); x.moveTo(0,-1); x.lineTo(-3,6); x.stroke();
+    x.fillStyle='#2e2318'; x.beginPath(); x.arc(0,-1,1.7,0,7); x.fill();
+    // колокольчик-гонг снизу
+    x.fillStyle=copperGrad(x,-5,14,5,21);
+    x.beginPath(); x.arc(0,17.5,4.6,Math.PI,0); x.closePath(); x.fill();
+    x.strokeStyle=OUT; x.lineWidth=1.4; x.stroke();
+    // ножки
+    x.fillStyle='#8a6a30';
+    rr(x,-17,22,6,4,1.5); x.fill(); x.strokeStyle=OUT; x.lineWidth=1.3; x.stroke();
+    rr(x,11,22,6,4,1.5); x.fill(); x.stroke();
+    // блик корпуса
+    x.strokeStyle='rgba(255,244,214,.55)'; x.lineWidth=2.2;
+    x.beginPath(); x.moveTo(-15,-20); x.lineTo(-15,16); x.stroke();
+  }); }
+
+  function drawA1(){ return itemCanvas(x=>{
+    // подставка
+    x.fillStyle='#4a3a24'; x.strokeStyle=OUT; x.lineWidth=1.8;
+    rr(x,-13,18,26,7,2.5); x.fill(); x.stroke();
+    // спираль-пружина (плоская, медная)
+    x.strokeStyle=OUT; x.lineWidth=6;
+    spiral(x,0,-2,3,19,3.4);
+    x.stroke();
+    x.strokeStyle=copperGrad(x,-18,-20,18,16); x.lineWidth=3.4;
+    spiral(x,0,-2,3,19,3.4);
+    x.stroke();
+    x.strokeStyle='rgba(255,230,205,.75)'; x.lineWidth=1.1;
+    spiral(x,0,-2.8,3,18.4,3.4);
+    x.stroke();
+    // хвост пружины к подставке
+    x.strokeStyle=copperGrad(x,10,10,20,20); x.lineWidth=3.4;
+    x.beginPath(); x.moveTo(16.5,7); x.quadraticCurveTo(19,13, 13,18); x.stroke();
+  }); }
+  function spiral(x,cx,cy,r0,r1,turns){
+    x.beginPath();
+    const steps=60;
+    for(let i=0;i<=steps;i++){
+      const t=i/steps;
+      const a=t*turns*Math.PI*2;
+      const rr2=U.lerp(r0,r1,t);
+      const px=cx+Math.cos(a)*rr2, py=cy+Math.sin(a)*rr2;
+      if(i===0) x.moveTo(px,py); else x.lineTo(px,py);
+    }
+  }
+
+  function drawA2(){ return itemCanvas(x=>{
+    // ключик в спинке
+    x.save(); x.translate(15,-8); x.rotate(0.5);
+    x.strokeStyle=OUT; x.lineWidth=4.6;
+    x.beginPath(); x.moveTo(0,0); x.lineTo(9,-6); x.stroke();
+    x.beginPath(); x.ellipse(12.5,-9,4.5,6,0.6,0,7); x.stroke();
+    x.strokeStyle='#c9a35a'; x.lineWidth=2.4;
+    x.beginPath(); x.moveTo(0,0); x.lineTo(9,-6); x.stroke();
+    x.beginPath(); x.ellipse(12.5,-9,4.5,6,0.6,0,7); x.stroke();
+    x.restore();
+    // тельце-яйцо латунное
+    x.beginPath(); x.ellipse(0,2,15.5,17,0,0,7);
+    x.fillStyle=brassGrad(x,-14,-14,14,18); x.fill();
+    x.strokeStyle=OUT; x.lineWidth=2.2; x.stroke();
+    // шов-заклёпки корпуса
+    x.strokeStyle='rgba(94,70,32,.6)'; x.lineWidth=1.2;
+    x.beginPath(); x.ellipse(0,2,10.5,15.6,0,-1.4,1.2); x.stroke();
+    // брюшко
+    x.beginPath(); x.ellipse(-3,7,8.5,8,0.2,0,7);
+    x.fillStyle='rgba(255,240,200,.5)'; x.fill();
+    // глаз
+    x.fillStyle='#fffdf4';
+    x.beginPath(); x.arc(-6,-5,4.6,0,7); x.fill();
+    x.strokeStyle=OUT; x.lineWidth=1.5; x.stroke();
+    x.fillStyle='#2e2318';
+    x.beginPath(); x.arc(-5.2,-4.6,2.1,0,7); x.fill();
+    x.fillStyle='#fff';
+    x.beginPath(); x.arc(-6.2,-5.8,0.8,0,7); x.fill();
+    // клювик медный
+    x.fillStyle=copperGrad(x,-16,-6,-10,0);
+    x.beginPath(); x.moveTo(-14,-3.6); x.lineTo(-21,-1); x.lineTo(-13.6,1.6); x.closePath();
+    x.fill(); x.strokeStyle=OUT; x.lineWidth=1.5; x.stroke();
+    // хохолок-винтик
+    x.strokeStyle=OUT; x.lineWidth=1.6;
+    x.beginPath(); x.moveTo(-4,-14.5); x.quadraticCurveTo(-3,-19, 1,-19.5); x.stroke();
+    x.fillStyle='#c47a4a';
+    x.beginPath(); x.arc(1.6,-19.6,2,0,7); x.fill();
+    x.strokeStyle=OUT; x.lineWidth=1.2; x.stroke();
+    // лапки
+    x.strokeStyle=OUT; x.lineWidth=2.2;
+    x.beginPath(); x.moveTo(-5,18.6); x.lineTo(-5,23); x.moveTo(-8,23) ; x.lineTo(-2,23); x.stroke();
+    x.beginPath(); x.moveTo(5,18.6); x.lineTo(5,23); x.moveTo(2,23); x.lineTo(8,23); x.stroke();
+  }); }
+
+  function drawA3(){ return itemCanvas(x=>{
+    // кольцо-жёрдочка
+    x.strokeStyle=OUT; x.lineWidth=5;
+    x.beginPath(); x.arc(0,8,17,0,7); x.stroke();
+    x.strokeStyle=brassGrad(x,-17,-6,17,24); x.lineWidth=2.8;
+    x.beginPath(); x.arc(0,8,17,0,7); x.stroke();
+    x.strokeStyle='rgba(255,244,214,.7)'; x.lineWidth=1;
+    x.beginPath(); x.arc(0,8,16,-2.4,-1.4); x.stroke();
+    // подвес
+    x.strokeStyle='#8a6a30'; x.lineWidth=1.8;
+    x.beginPath(); x.moveTo(0,-9); x.lineTo(0,-16); x.stroke();
+    x.fillStyle='#c9a35a';
+    x.beginPath(); x.arc(0,-17.5,2.6,0,7); x.fill();
+    x.strokeStyle=OUT; x.lineWidth=1.3; x.stroke();
+    // птица: патина-эмаль корпус + латунные крыло/хвост
+    x.save(); x.translate(0,1);
+    // хвост
+    x.fillStyle=brassGrad(x,6,4,20,12,true);
+    x.beginPath(); x.moveTo(7,2); x.quadraticCurveTo(17,-2, 21,5);
+    x.quadraticCurveTo(15.6,5.4, 13,8);
+    x.quadraticCurveTo(10.4,6, 7,5.6); x.closePath();
+    x.fill(); x.strokeStyle=OUT; x.lineWidth=1.7; x.stroke();
+    // тело
+    x.beginPath();
+    x.moveTo(-11.5,-1);
+    x.bezierCurveTo(-12,-8, -5,-11.5, 0,-11);
+    x.bezierCurveTo(6,-10.4, 9.5,-5, 8,1);
+    x.bezierCurveTo(6.6,6.4, 0,8.6, -5,7);
+    x.bezierCurveTo(-9.6,5.6, -11.2,3, -11.5,-1);
+    x.closePath();
+    const pg=x.createLinearGradient(-10,-11,8,8);
+    pg.addColorStop(0,'#5cb3a4'); pg.addColorStop(0.55,'#3f8a7e'); pg.addColorStop(1,'#2a6157');
+    x.fillStyle=pg; x.fill();
+    x.strokeStyle=OUT; x.lineWidth=2; x.stroke();
+    // крыло латунное с гравировкой
+    x.fillStyle=brassGrad(x,-6,-6,6,6);
+    x.beginPath(); x.ellipse(-1,-1,6.4,4.4,-0.5,0,7); x.fill();
+    x.strokeStyle=OUT; x.lineWidth=1.5; x.stroke();
+    x.strokeStyle='rgba(94,70,32,.7)'; x.lineWidth=0.9;
+    x.beginPath(); x.moveTo(-4.6,0.6); x.quadraticCurveTo(-1,-0.6, 3.4,0.4); x.stroke();
+    x.beginPath(); x.moveTo(-4,2.2); x.quadraticCurveTo(-0.6,1.2, 2.6,2); x.stroke();
+    // голова: глаз + клюв
+    x.fillStyle='#fffdf4';
+    x.beginPath(); x.arc(-6.4,-6.2,2.7,0,7); x.fill();
+    x.strokeStyle=OUT; x.lineWidth=1.2; x.stroke();
+    x.fillStyle='#2e2318'; x.beginPath(); x.arc(-6,-6,1.25,0,7); x.fill();
+    x.fillStyle='#fff'; x.beginPath(); x.arc(-6.8,-6.9,0.55,0,7); x.fill();
+    x.fillStyle=copperGrad(x,-14,-8,-9,-3);
+    x.beginPath(); x.moveTo(-11,-6.6); x.lineTo(-16.4,-4.6); x.lineTo(-10.6,-3.2); x.closePath();
+    x.fill(); x.strokeStyle=OUT; x.lineWidth=1.3; x.stroke();
+    // лапки на кольце
+    x.strokeStyle=OUT; x.lineWidth=1.8;
+    x.beginPath(); x.moveTo(-3.4,7.8); x.lineTo(-3.4,-9+18); x.moveTo(1.8,8); x.lineTo(1.8,9); x.stroke();
+    x.restore();
+    // нотка
+    x.fillStyle='#f2e6cc';
+    x.beginPath(); x.ellipse(14,-14,2.1,1.6,-0.3,0,7); x.fill();
+    x.strokeStyle='#f2e6cc'; x.lineWidth=1.3;
+    x.beginPath(); x.moveTo(15.9,-14.6); x.lineTo(15.9,-22); x.quadraticCurveTo(18.4,-21, 19.4,-19); x.stroke();
+  }); }
+
+  // золотой автоматон тир-6 (для пузыря барона) — 96×96
+  function drawGold(){
+    const c=cnv(96,96), x=ctx2(c);
+    x.translate(48,50);
+    // сияние
+    const gg=x.createRadialGradient(0,-4,4,0,-4,44);
+    gg.addColorStop(0,'rgba(255,228,150,.85)');
+    gg.addColorStop(0.5,'rgba(255,206,100,.28)');
+    gg.addColorStop(1,'rgba(255,206,100,0)');
+    x.fillStyle=gg; x.beginPath(); x.arc(0,-4,44,0,7); x.fill();
+    // хвост-веер из шестерён
+    [[-24,-14,10,0.2],[0,-26,12,0.5],[24,-14,10,0.9]].forEach(p=>{
+      gear(x,p[0],p[1],p[2],7,{rot:p[3],lw:1.6,spokes:3,hub:0.34});
+    });
+    // тело-павлин золотой
+    x.beginPath();
+    x.moveTo(-13,8);
+    x.bezierCurveTo(-14,-4, -6,-10, 0,-9.6);
+    x.bezierCurveTo(7,-9, 12,-3, 10.5,5);
+    x.bezierCurveTo(9,12, 0,15, -7,12.4);
+    x.bezierCurveTo(-11,10.8, -12.6,10, -13,8);
+    x.closePath();
+    const bgd=x.createLinearGradient(-12,-10,10,14);
+    bgd.addColorStop(0,'#ffe9a8'); bgd.addColorStop(0.5,'#f0c05a'); bgd.addColorStop(1,'#b8862e');
+    x.fillStyle=bgd; x.fill();
+    x.strokeStyle='#6e4e14'; x.lineWidth=2; x.stroke();
+    // шея-голова
+    x.beginPath();
+    x.moveTo(-8,-6);
+    x.quadraticCurveTo(-13,-14, -10,-20);
+    x.quadraticCurveTo(-8,-23.6, -4.6,-22);
+    x.quadraticCurveTo(-2.4,-20.6, -3.6,-17);
+    x.quadraticCurveTo(-5.4,-11, -2.6,-7);
+    x.closePath();
+    x.fillStyle=bgd; x.fill(); x.stroke();
+    // корона
+    x.strokeStyle='#6e4e14'; x.lineWidth=1.4;
+    x.fillStyle='#ffe9a8';
+    x.beginPath(); x.moveTo(-10.6,-23); x.lineTo(-11.8,-27.5); x.lineTo(-9.2,-25);
+    x.lineTo(-7.4,-28.5); x.lineTo(-5.8,-24.6); x.closePath(); x.fill(); x.stroke();
+    // глаз
+    x.fillStyle='#2e2318'; x.beginPath(); x.arc(-8.4,-19.6,1.2,0,7); x.fill();
+    // клюв
+    x.fillStyle='#c47a4a';
+    x.beginPath(); x.moveTo(-11.2,-19.2); x.lineTo(-15,-17.8); x.lineTo(-10.8,-16.6); x.closePath(); x.fill();
+    x.strokeStyle='#6e4e14'; x.lineWidth=1.1; x.stroke();
+    // блик
+    x.strokeStyle='rgba(255,250,230,.85)'; x.lineWidth=2;
+    x.beginPath(); x.arc(-2,0,9.5,-2.6,-1.6); x.stroke();
+    // лапки
+    x.strokeStyle='#6e4e14'; x.lineWidth=2;
+    x.beginPath(); x.moveTo(-4,14.6); x.lineTo(-4,19); x.moveTo(3,14.8); x.lineTo(3,19); x.stroke();
+    return c;
+  }
+
+  // скруглённый прямоугольник
+  function rr(x,px,py,w,h,r){
+    x.beginPath();
+    x.moveTo(px+r,py);
+    x.arcTo(px+w,py,px+w,py+h,r);
+    x.arcTo(px+w,py+h,px,py+h,r);
+    x.arcTo(px,py+h,px,py,r);
+    x.arcTo(px,py,px+w,py,r);
+    x.closePath();
+  }
+
+  // ---------------- ЗАКАЗЧИКИ (звери-викторианцы, 116×116) ----------------
+  // mood: 'wait' | 'happy' | 'sad'
+  function customer(kind, mood){
+    const c=cnv(116,116), x=ctx2(c);
+    x.translate(58,64);
+    const sad=mood==='sad', happy=mood==='happy';
+
+    function eyes(ex,ey,r,amber){
+      if(happy){
+        x.strokeStyle='#2e2318'; x.lineWidth=2.2;
+        x.beginPath(); x.arc(-ex,ey,r*0.85,Math.PI*1.15,Math.PI*1.85); x.stroke();
+        x.beginPath(); x.arc(ex,ey,r*0.85,Math.PI*1.15,Math.PI*1.85); x.stroke();
+      } else {
+        x.fillStyle=amber?'#ffcf6e':'#fffdf4';
+        x.beginPath(); x.arc(-ex,ey,r,0,7); x.arc(ex,ey,r,0,7); x.fill();
+        x.strokeStyle='#2e2318'; x.lineWidth=1.4;
+        x.beginPath(); x.arc(-ex,ey,r,0,7); x.stroke();
+        x.beginPath(); x.arc(ex,ey,r,0,7); x.stroke();
+        x.fillStyle='#2e2318';
+        const dy=sad?r*0.25:0;
+        x.beginPath(); x.arc(-ex,ey+dy,r*0.45,0,7); x.arc(ex,ey+dy,r*0.45,0,7); x.fill();
+        x.fillStyle='#fff';
+        x.beginPath(); x.arc(-ex-r*0.2,ey-r*0.25+dy,r*0.16,0,7); x.arc(ex-r*0.2,ey-r*0.25+dy,r*0.16,0,7); x.fill();
+      }
+    }
+    function mouthArc(my,r){
+      x.strokeStyle='#2e2318'; x.lineWidth=1.8;
+      x.beginPath();
+      if(happy) x.arc(0,my,r,0.3,Math.PI-0.3);
+      else if(sad) x.arc(0,my+r+2,r,Math.PI+0.35,-0.35);
+      else x.arc(0,my,r*0.7,0.5,Math.PI-0.5);
+      x.stroke();
+    }
+
+    if(kind==='owl'){
+      // тело-фрак
+      x.fillStyle='#4a3f52'; x.strokeStyle=OUT; x.lineWidth=2;
+      x.beginPath();
+      x.moveTo(-26,46); x.quadraticCurveTo(-28,20, -18,12);
+      x.quadraticCurveTo(0,4, 18,12);
+      x.quadraticCurveTo(28,20, 26,46);
+      x.closePath(); x.fill(); x.stroke();
+      // манишка + бабочка
+      x.fillStyle='#f2e6cc';
+      x.beginPath(); x.moveTo(-8,14); x.quadraticCurveTo(0,10, 8,14); x.lineTo(4,38); x.quadraticCurveTo(0,41,-4,38); x.closePath(); x.fill();
+      x.strokeStyle='rgba(42,26,12,.5)'; x.lineWidth=1; x.stroke();
+      x.fillStyle='#8e3b4e';
+      x.beginPath(); x.moveTo(-7,15); x.lineTo(-1.4,18); x.lineTo(-7,21); x.closePath();
+      x.moveTo(7,15); x.lineTo(1.4,18); x.lineTo(7,21); x.closePath(); x.fill();
+      x.strokeStyle=OUT; x.lineWidth=1.2; x.stroke();
+      // голова совы
+      x.fillStyle='#8a7668'; x.strokeStyle=OUT; x.lineWidth=2.2;
+      x.beginPath();
+      x.moveTo(-24,-2);
+      x.quadraticCurveTo(-27,-24, -14,-28);   // ушко-рожок левый
+      x.quadraticCurveTo(0,-33, 14,-28);
+      x.quadraticCurveTo(27,-24, 24,-2);
+      x.quadraticCurveTo(14,10, 0,10);
+      x.quadraticCurveTo(-14,10, -24,-2);
+      x.closePath(); x.fill(); x.stroke();
+      // лицевой диск
+      x.fillStyle='#c9b8a4';
+      x.beginPath(); x.ellipse(-9,-8,10.5,12,0.1,0,7); x.ellipse(9,-8,10.5,12,-0.1,0,7); x.fill();
+      // глазищи янтарные
+      eyes(9,-8,6.2,true);
+      // клюв
+      x.fillStyle=copperGrad(x,-3,-2,3,6);
+      x.beginPath(); x.moveTo(-3.4,-3); x.lineTo(0,4.6); x.lineTo(3.4,-3); x.closePath();
+      x.fill(); x.strokeStyle=OUT; x.lineWidth=1.4; x.stroke();
+      // монокль на правом глазу
+      if(!happy){
+        x.strokeStyle='#c9a35a'; x.lineWidth=2;
+        x.beginPath(); x.arc(9,-8,8.2,0,7); x.stroke();
+        x.beginPath(); x.moveTo(15,-2.6); x.quadraticCurveTo(20,6, 17,14); x.stroke();
+      }
+      // цилиндр
+      x.fillStyle='#2e2a34'; x.strokeStyle=OUT; x.lineWidth=2;
+      rr(x,-17,-46,34,17,2.5); x.fill(); x.stroke();
+      rr(x,-23,-31,46,5,2.5); x.fill(); x.stroke();
+      x.fillStyle='#8e3b4e'; rr(x,-17,-34.5,34,4,1.5); x.fill();
+      x.strokeStyle='rgba(255,240,200,.35)'; x.lineWidth=1.4;
+      x.beginPath(); x.moveTo(-14,-44); x.lineTo(-14,-32); x.stroke();
+      mouthArc(2,3.4);
+      if(sad){ // уши-рожки поникли: брови
+        x.strokeStyle='#2e2318'; x.lineWidth=2;
+        x.beginPath(); x.moveTo(-14,-17); x.lineTo(-5,-14.6); x.moveTo(14,-17); x.lineTo(5,-14.6); x.stroke();
+      }
+    }
+    else if(kind==='fox'){
+      // плечи-платье
+      x.fillStyle='#5e4a6e'; x.strokeStyle=OUT; x.lineWidth=2;
+      x.beginPath();
+      x.moveTo(-25,46); x.quadraticCurveTo(-26,20, -15,12);
+      x.quadraticCurveTo(0,6, 15,12);
+      x.quadraticCurveTo(26,20, 25,46);
+      x.closePath(); x.fill(); x.stroke();
+      // кружевной ворот + брошь
+      x.fillStyle='#f2e6cc';
+      x.beginPath(); x.ellipse(0,14,10,5,0,0,7); x.fill();
+      x.strokeStyle='rgba(42,26,12,.5)'; x.lineWidth=1; x.stroke();
+      x.fillStyle='#3f8a7e';
+      x.beginPath(); x.arc(0,15,3,0,7); x.fill();
+      x.strokeStyle=OUT; x.lineWidth=1.2; x.stroke();
+      // голова лисы
+      x.fillStyle='#c96f3e'; x.strokeStyle=OUT; x.lineWidth=2.2;
+      x.beginPath();
+      x.moveTo(-19,-14);
+      x.quadraticCurveTo(-10,-22, 0,-22);
+      x.quadraticCurveTo(10,-22, 19,-14);
+      x.quadraticCurveTo(15,2, 6,7);
+      x.quadraticCurveTo(0,12.5, -6,7);   // мордочка книзу
+      x.quadraticCurveTo(-15,2, -19,-14);
+      x.closePath(); x.fill(); x.stroke();
+      // уши
+      x.beginPath(); x.moveTo(-17,-16); x.lineTo(-22,-32); x.lineTo(-7,-21); x.closePath(); x.fill(); x.stroke();
+      x.beginPath(); x.moveTo(17,-16); x.lineTo(22,-32); x.lineTo(7,-21); x.closePath(); x.fill(); x.stroke();
+      x.fillStyle='#f8ddc0';
+      x.beginPath(); x.moveTo(-16,-18.6); x.lineTo(-19,-28.5); x.lineTo(-10,-21.2); x.closePath(); x.fill();
+      x.beginPath(); x.moveTo(16,-18.6); x.lineTo(19,-28.5); x.lineTo(10,-21.2); x.closePath(); x.fill();
+      // белая мордочка
+      x.fillStyle='#f8ddc0';
+      x.beginPath();
+      x.moveTo(-8,-2); x.quadraticCurveTo(0,-6, 8,-2);
+      x.quadraticCurveTo(5,7, 0,10.6);
+      x.quadraticCurveTo(-5,7, -8,-2);
+      x.closePath(); x.fill();
+      eyes(8.5,-8,4.2,false);
+      // реснички
+      x.strokeStyle='#2e2318'; x.lineWidth=1.3;
+      x.beginPath(); x.moveTo(-12.6,-10.5); x.lineTo(-15,-12); x.moveTo(12.6,-10.5); x.lineTo(15,-12); x.stroke();
+      // носик
+      x.fillStyle='#2e2318';
+      x.beginPath(); x.ellipse(0,8.6,2.2,1.7,0,0,7); x.fill();
+      mouthArc(3.2,2.6);
+      // шляпка с вуалью и пером
+      x.fillStyle='#3a4a5e'; x.strokeStyle=OUT; x.lineWidth=2;
+      x.beginPath(); x.ellipse(2,-27,15,6.5,-0.12,0,7); x.fill(); x.stroke();
+      x.fillStyle='#2e3c50';
+      x.beginPath(); x.ellipse(4,-31,8.5,6,-0.12,0,7); x.fill(); x.stroke();
+      x.strokeStyle='#c9a35a'; x.lineWidth=1.4;
+      x.beginPath(); x.ellipse(3,-27.6,10.5,3.4,-0.12,0,7); x.stroke();
+      // перо
+      x.strokeStyle=OUT; x.lineWidth=1.6;
+      x.fillStyle='#3f8a7e';
+      x.beginPath();
+      x.moveTo(11,-33);
+      x.quadraticCurveTo(17,-42, 24,-42.5);
+      x.quadraticCurveTo(20,-36.5, 14.6,-31.5);
+      x.closePath(); x.fill(); x.stroke();
+      // вуаль (полупрозрачная сетка)
+      if(!happy){
+        x.strokeStyle='rgba(46,42,60,.4)'; x.lineWidth=0.9;
+        x.beginPath(); x.arc(-6,-14,14,Math.PI*0.2,Math.PI*0.95); x.stroke();
+        x.beginPath(); x.arc(-6,-16,11,Math.PI*0.25,Math.PI*0.9); x.stroke();
+      }
+    }
+    else if(kind==='mouse'){
+      // курточка с ремнём сумки
+      x.fillStyle='#6e5638'; x.strokeStyle=OUT; x.lineWidth=2;
+      x.beginPath();
+      x.moveTo(-22,46); x.quadraticCurveTo(-24,22, -14,14);
+      x.quadraticCurveTo(0,8, 14,14);
+      x.quadraticCurveTo(24,22, 22,46);
+      x.closePath(); x.fill(); x.stroke();
+      x.strokeStyle='#4a3a24'; x.lineWidth=4;
+      x.beginPath(); x.moveTo(-14,16); x.lineTo(16,42); x.stroke();
+      x.strokeStyle=OUT; x.lineWidth=1.2;
+      x.strokeRect(-2,26,8,6);
+      x.fillStyle='#c9a35a'; x.fillRect(-2,26,8,6);
+      // голова мышонка
+      x.fillStyle='#9a9088'; x.strokeStyle=OUT; x.lineWidth=2.2;
+      x.beginPath();
+      x.moveTo(-17,-8);
+      x.quadraticCurveTo(-14,-19, 0,-19);
+      x.quadraticCurveTo(14,-19, 17,-8);
+      x.quadraticCurveTo(16,4, 7,9);
+      x.quadraticCurveTo(0,12.6, -7,9);
+      x.quadraticCurveTo(-16,4, -17,-8);
+      x.closePath(); x.fill(); x.stroke();
+      // ушищи
+      x.beginPath(); x.arc(-17,-17,8.6,0,7); x.fill(); x.stroke();
+      x.beginPath(); x.arc(17,-17,8.6,0,7); x.fill(); x.stroke();
+      x.fillStyle='#e8c4b8';
+      x.beginPath(); x.arc(-17,-17,5.2,0,7); x.fill();
+      x.beginPath(); x.arc(17,-17,5.2,0,7); x.fill();
+      // мордочка
+      x.fillStyle='#c4bcb2';
+      x.beginPath(); x.ellipse(0,4,8.5,6.5,0,0,7); x.fill();
+      eyes(7,-6,3.8,false);
+      // веснушки
+      x.fillStyle='rgba(90,70,60,.55)';
+      [[-10,0],[-7.6,1.8],[10,0],[7.6,1.8]].forEach(p=>{
+        x.beginPath(); x.arc(p[0],p[1],0.8,0,7); x.fill();
+      });
+      // носик и зубки
+      x.fillStyle='#d88a92';
+      x.beginPath(); x.ellipse(0,2.6,2.4,1.9,0,0,7); x.fill();
+      x.strokeStyle=OUT; x.lineWidth=1.1; x.stroke();
+      x.fillStyle='#fffdf4'; x.strokeStyle='rgba(42,26,12,.6)'; x.lineWidth=0.9;
+      rr(x,-2.4,6.2,2.2,3.4,0.8); x.fill(); x.stroke();
+      rr(x,0.4,6.2,2.2,3.4,0.8); x.fill(); x.stroke();
+      mouthArc(4.6,3.2);
+      // кепка газетчика
+      x.fillStyle='#8e6e3e'; x.strokeStyle=OUT; x.lineWidth=2;
+      x.beginPath();
+      x.moveTo(-15.6,-14);
+      x.quadraticCurveTo(-13,-26, 0,-26.5);
+      x.quadraticCurveTo(13,-26, 15.6,-14);
+      x.quadraticCurveTo(0,-19.5, -15.6,-14);
+      x.closePath(); x.fill(); x.stroke();
+      // козырёк
+      x.fillStyle='#6e5330';
+      x.beginPath();
+      x.moveTo(-16,-13.6); x.quadraticCurveTo(0,-17.5, 16,-13.6);
+      x.quadraticCurveTo(8,-10.4, -16,-13.6);
+      x.closePath(); x.fill(); x.stroke();
+      x.fillStyle='#c9a35a';
+      x.beginPath(); x.arc(0,-22,1.8,0,7); x.fill();
+      x.strokeStyle=OUT; x.lineWidth=1.1; x.stroke();
+    }
+    else { // baron badger
+      // шуба с меховым воротником
+      x.fillStyle='#4a3020'; x.strokeStyle=OUT; x.lineWidth=2.2;
+      x.beginPath();
+      x.moveTo(-30,46); x.quadraticCurveTo(-32,18, -18,10);
+      x.quadraticCurveTo(0,3, 18,10);
+      x.quadraticCurveTo(32,18, 30,46);
+      x.closePath(); x.fill(); x.stroke();
+      // мех (дуги-пух)
+      x.fillStyle='#6e5638';
+      x.beginPath();
+      x.moveTo(-24,16);
+      for(let i=0;i<7;i++){
+        x.arc(-24+i*8,16+(i%2)*2,5, Math.PI, 0);
+      }
+      x.lineTo(24,26); x.lineTo(-24,26);
+      x.closePath(); x.fill();
+      x.strokeStyle='rgba(42,26,12,.6)'; x.lineWidth=1.2; x.stroke();
+      // золотая цепь
+      x.strokeStyle='#f0c05a'; x.lineWidth=2.2;
+      x.beginPath(); x.moveTo(-10,24); x.quadraticCurveTo(0,31, 10,24); x.stroke();
+      x.fillStyle='#f0c05a';
+      x.beginPath(); x.arc(0,30,3.2,0,7); x.fill();
+      x.strokeStyle=OUT; x.lineWidth=1.2; x.stroke();
+      // голова барсука
+      x.fillStyle='#8a8078'; x.strokeStyle=OUT; x.lineWidth=2.4;
+      x.beginPath();
+      x.moveTo(-21,-12);
+      x.quadraticCurveTo(-16,-24, 0,-24);
+      x.quadraticCurveTo(16,-24, 21,-12);
+      x.quadraticCurveTo(20,2, 9,8);
+      x.quadraticCurveTo(0,12.6, -9,8);
+      x.quadraticCurveTo(-20,2, -21,-12);
+      x.closePath(); x.fill(); x.stroke();
+      // белые полосы барсука
+      x.fillStyle='#f2ede4';
+      x.beginPath();
+      x.moveTo(-8,-24); x.quadraticCurveTo(-4,-8, -7,8);
+      x.quadraticCurveTo(-11,6, -13,-2); x.quadraticCurveTo(-14,-16, -8,-24);
+      x.closePath(); x.fill();
+      x.beginPath();
+      x.moveTo(8,-24); x.quadraticCurveTo(4,-8, 7,8);
+      x.quadraticCurveTo(11,6, 13,-2); x.quadraticCurveTo(14,-16, 8,-24);
+      x.closePath(); x.fill();
+      // тёмные полосы через глаза
+      x.fillStyle='#3e3830';
+      x.beginPath(); x.ellipse(-10,-8,4.6,9,0.15,0,7); x.fill();
+      x.beginPath(); x.ellipse(10,-8,4.6,9,-0.15,0,7); x.fill();
+      eyes(10,-8,3.6,false);
+      // тяжёлые брови
+      x.strokeStyle='#2e2318'; x.lineWidth=2.6;
+      x.beginPath(); x.moveTo(-15,-15.5); x.lineTo(-5.6,-13); x.moveTo(15,-15.5); x.lineTo(5.6,-13); x.stroke();
+      // монокль
+      x.strokeStyle='#f0c05a'; x.lineWidth=2;
+      x.beginPath(); x.arc(10,-8,6.6,0,7); x.stroke();
+      x.beginPath(); x.moveTo(14.6,-3.4); x.quadraticCurveTo(19,4, 16,11); x.stroke();
+      // нос
+      x.fillStyle='#2e2318';
+      x.beginPath(); x.ellipse(0,6,3.4,2.6,0,0,7); x.fill();
+      mouthArc(9,3);
+      // усы
+      x.strokeStyle='rgba(46,38,28,.8)'; x.lineWidth=1.1;
+      x.beginPath(); x.moveTo(-4,7); x.lineTo(-13,5.4); x.moveTo(-4,8.6); x.lineTo(-12.6,9); x.stroke();
+      x.beginPath(); x.moveTo(4,7); x.lineTo(13,5.4); x.moveTo(4,8.6); x.lineTo(12.6,9); x.stroke();
+    }
+    return c;
+  }
+
+  // ---------------- монетка ----------------
+  function drawCoin(){
+    const c=cnv(26,26), x=ctx2(c);
+    x.translate(13,13);
+    x.beginPath(); x.arc(0,0,10.5,0,7);
+    x.fillStyle=brassGrad(x,-9,-9,9,9); x.fill();
+    x.strokeStyle=OUT; x.lineWidth=1.8; x.stroke();
+    x.beginPath(); x.arc(0,0,7.4,0,7);
+    x.strokeStyle='rgba(94,70,32,.7)'; x.lineWidth=1.1; x.stroke();
+    gearMini(x);
+    x.strokeStyle='rgba(255,244,214,.85)'; x.lineWidth=1.6;
+    x.beginPath(); x.arc(0,0,9.2,-2.4,-1.5); x.stroke();
+    return c;
+  }
+  function gearMini(x){
+    x.fillStyle='rgba(94,70,32,.8)';
+    x.beginPath();
+    for(let i=0;i<7;i++){
+      const a=i/7*Math.PI*2;
+      x.lineTo(Math.cos(a)*4.6,Math.sin(a)*4.6);
+      x.lineTo(Math.cos(a+0.25)*3.2,Math.sin(a+0.25)*3.2);
+      x.lineTo(Math.cos(a+0.65)*3.2,Math.sin(a+0.65)*3.2);
+    }
+    x.closePath(); x.fill();
+  }
+
+  // рука-перчатка дворецкого (для автопилота), 56×62, остриё пальца в (28,8)
+  function drawHand(){
+    const c=cnv(56,62), x=ctx2(c);
+    x.translate(28,30);
+    x.fillStyle='#fdfaf2'; x.strokeStyle='#8a6a30'; x.lineWidth=2.2;
+    x.beginPath();
+    x.moveTo(-2.5,-22);
+    x.bezierCurveTo(2.2,-22, 2.2,-14, 2,-8);
+    x.bezierCurveTo(6,-9.6, 15,-8, 15,-1.5);
+    x.bezierCurveTo(15,8 , 11,14, 4,15);
+    x.bezierCurveTo(-5,16, -11,11, -13,4);
+    x.bezierCurveTo(-14.4,-1, -16.6,-6, -15,-8);
+    x.bezierCurveTo(-13,-10.4, -9.6,-8.4, -8.4,-5.6);
+    x.lineTo(-7.2,-8);
+    x.bezierCurveTo(-7.4,-14, -7,-22, -2.5,-22);
+    x.closePath(); x.fill(); x.stroke();
+    // пальцы-складки
+    x.strokeStyle='#c9b890'; x.lineWidth=1.6;
+    x.beginPath(); x.moveTo(2.4,-6); x.lineTo(2.6,-13);
+    x.moveTo(7.2,-4.6); x.lineTo(7.6,-9.5);
+    x.moveTo(11.4,-3); x.lineTo(11.8,-6.5); x.stroke();
+    // манжета
+    x.fillStyle='#4a3f52'; x.strokeStyle='#2a1a0c'; x.lineWidth=1.8;
+    rr(x,-13,15,27,10,3); x.fill(); x.stroke();
+    x.fillStyle='#c9a35a';
+    x.beginPath(); x.arc(0.5,20,2.2,0,7); x.fill();
+    x.strokeStyle='#2a1a0c'; x.lineWidth=1.1; x.stroke();
+    return c;
+  }
+
+  function drawSpark(color, core, rr2){
+    const c=cnv(rr2*2,rr2*2), x=ctx2(c);
+    const g=x.createRadialGradient(rr2,rr2,0.5,rr2,rr2,rr2);
+    g.addColorStop(0,core); g.addColorStop(0.35,color); g.addColorStop(1,'rgba(0,0,0,0)');
+    x.fillStyle=g; x.fillRect(0,0,rr2*2,rr2*2);
+    return c;
+  }
+
+  // ---------------- ФОН-МАСТЕРСКАЯ (430×930) ----------------
+  function drawBg(rng){
+    const c=document.createElement('canvas');
+    c.width=SCENE.W*SC; c.height=SCENE.H*SC;
+    const x=c.getContext('2d'); x.scale(SC,SC);
+    x.lineJoin='round'; x.lineCap='round';
+    const W=SCENE.W, H=SCENE.H;
+
+    // --- стена: тёплые полосатые обои ---
+    const wg=x.createLinearGradient(0,0,0,SCENE.counterBot);
+    wg.addColorStop(0,'#5e4634'); wg.addColorStop(1,'#4c382a');
+    x.fillStyle=wg; x.fillRect(0,0,W,SCENE.counterBot+8);
+    x.fillStyle='rgba(240,208,138,.05)';
+    for(let i=0;i<W;i+=26) x.fillRect(i,0,12,SCENE.counterBot+8);
+    x.fillStyle='rgba(20,10,4,.18)';
+    for(let i=19;i<W;i+=26) x.fillRect(i,0,3,SCENE.counterBot+8);
+
+    // --- полка с реквизитом ---
+    const shY=118;
+    // кронштейны
+    x.fillStyle='#3a2818';
+    [[40],[210],[380]].forEach(p=>{
+      x.beginPath();
+      x.moveTo(p[0]-4,shY+10); x.lineTo(p[0]+4,shY+10);
+      x.lineTo(p[0]+2,shY+26); x.quadraticCurveTo(p[0],shY+30,p[0]-2,shY+26);
+      x.closePath(); x.fill();
+    });
+    // доска полки
+    const pg=x.createLinearGradient(0,shY,0,shY+12);
+    pg.addColorStop(0,'#8a5a3e'); pg.addColorStop(0.4,'#6e4530'); pg.addColorStop(1,'#4a2c1c');
+    x.fillStyle=pg;
+    rr2d(x,14,shY,W-28,12,3); x.fill();
+    x.strokeStyle='#2a1a0c'; x.lineWidth=1.6; x.stroke();
+    x.fillStyle='rgba(255,240,200,.25)'; x.fillRect(16,shY+1.2,W-32,2);
+
+    // банка с шестерёнками
+    (function(jx){
+      x.fillStyle='rgba(200,225,235,.16)';
+      rr2d(x,jx-13,shY-34,26,34,4); x.fill();
+      x.strokeStyle='rgba(230,240,245,.4)'; x.lineWidth=1.4; x.stroke();
+      // шестерёнки внутри
+      x.fillStyle='#8a6a30';
+      [[jx-5,shY-9],[jx+4,shY-13],[jx-1,shY-20],[jx+6,shY-6]].forEach((p,i)=>{
+        x.save(); x.translate(p[0],p[1]);
+        gearMini(x);
+        x.restore();
+      });
+      // крышка
+      x.fillStyle='#8a6a30';
+      rr2d(x,jx-14,shY-40,28,7,2); x.fill();
+      x.strokeStyle='#2a1a0c'; x.lineWidth=1.3; x.stroke();
+      x.fillStyle='rgba(255,240,200,.3)'; x.fillRect(jx-12,shY-39,24,1.6);
+    })(52);
+
+    // стопка книг
+    (function(bx){
+      const cols=['#7a4a3e','#4a5e46','#5e4a6e'];
+      for(let i=0;i<3;i++){
+        x.fillStyle=cols[i];
+        rr2d(x,bx-26+i*2,shY-9-i*9,52-i*4,9,2); x.fill();
+        x.strokeStyle='#2a1a0c'; x.lineWidth=1.2; x.stroke();
+        x.fillStyle='rgba(240,220,180,.5)';
+        x.fillRect(bx-22+i*2,shY-7-i*9,3,5);
+      }
+    })(150);
+
+    // настольные часики на полке
+    (function(cx){
+      x.fillStyle='#6e4530';
+      x.beginPath(); x.arc(cx,shY-16,15,0,7); x.fill();
+      x.strokeStyle='#2a1a0c'; x.lineWidth=1.6; x.stroke();
+      x.fillStyle='#f2e6cc';
+      x.beginPath(); x.arc(cx,shY-16,11,0,7); x.fill();
+      x.strokeStyle='#8a6a30'; x.lineWidth=1.1; x.stroke();
+      x.strokeStyle='#4a3a24'; x.lineWidth=1.3;
+      x.beginPath(); x.moveTo(cx,shY-16); x.lineTo(cx+5,shY-21);
+      x.moveTo(cx,shY-16); x.lineTo(cx-3,shY-10); x.stroke();
+      x.fillStyle='#6e4530';
+      x.fillRect(cx-6,shY-3,12,3);
+    })(255);
+
+    // свёрнутый чертёж
+    (function(rx){
+      x.fillStyle='#2c4a6e';
+      rr2d(x,rx-30,shY-14,60,11,5.5); x.fill();
+      x.strokeStyle='#2a1a0c'; x.lineWidth=1.4; x.stroke();
+      x.fillStyle='#cfe4f7';
+      x.beginPath(); x.arc(rx-30+5.5,shY-8.5,3.6,0,7); x.fill();
+      x.strokeStyle='#8fb4d4'; x.lineWidth=1;
+      x.beginPath(); x.arc(rx-30+5.5,shY-8.5,1.8,0,7); x.stroke();
+      x.strokeStyle='rgba(207,228,247,.6)'; x.lineWidth=1;
+      x.beginPath(); x.moveTo(rx-18,shY-11); x.lineTo(rx+24,shY-11);
+      x.moveTo(rx-14,shY-7); x.lineTo(rx+20,shY-7); x.stroke();
+    })(345);
+
+    // рамка-чертёж на стене (выше полки)
+    (function(fx,fy){
+      x.fillStyle='#4a3a24';
+      rr2d(x,fx,fy,74,52,3); x.fill();
+      x.strokeStyle='#2a1a0c'; x.lineWidth=1.6; x.stroke();
+      x.fillStyle='#26507e';
+      x.fillRect(fx+5,fy+5,64,42);
+      x.strokeStyle='rgba(207,228,247,.75)'; x.lineWidth=1.1;
+      x.beginPath(); x.arc(fx+26,fy+26,12,0,7); x.stroke();
+      x.beginPath(); x.arc(fx+26,fy+26,6,0,7); x.stroke();
+      x.beginPath(); x.moveTo(fx+42,fy+12); x.lineTo(fx+62,fy+12);
+      x.moveTo(fx+42,fy+20); x.lineTo(fx+58,fy+20);
+      x.moveTo(fx+42,fy+28); x.lineTo(fx+62,fy+28);
+      x.moveTo(fx+42,fy+36); x.lineTo(fx+54,fy+36); x.stroke();
+      x.setLineDash([2,2]);
+      x.beginPath(); x.moveTo(fx+8,fy+40); x.lineTo(fx+36,fy+40); x.stroke();
+      x.setLineDash([]);
+    })(28,26);
+
+    // маятниковые часы на стене справа
+    (function(fx,fy){
+      x.fillStyle='#5a3a26';
+      rr2d(x,fx,fy,40,64,4); x.fill();
+      x.strokeStyle='#2a1a0c'; x.lineWidth=1.8; x.stroke();
+      x.fillStyle='#f2e6cc';
+      x.beginPath(); x.arc(fx+20,fy+17,12.6,0,7); x.fill();
+      x.strokeStyle='#8a6a30'; x.lineWidth=1.3; x.stroke();
+      x.strokeStyle='#4a3a24'; x.lineWidth=1.3;
+      x.beginPath(); x.moveTo(fx+20,fy+17); x.lineTo(fx+25,fy+11);
+      x.moveTo(fx+20,fy+17); x.lineTo(fx+16,fy+23); x.stroke();
+      // маятник
+      x.fillStyle='rgba(20,10,4,.4)';
+      x.fillRect(fx+8,fy+32,24,26);
+      x.strokeStyle='#c9a35a'; x.lineWidth=1.6;
+      x.beginPath(); x.moveTo(fx+20,fy+33); x.lineTo(fx+26,fy+52); x.stroke();
+      x.fillStyle='#c9a35a';
+      x.beginPath(); x.arc(fx+26.6,fy+54,4,0,7); x.fill();
+      x.strokeStyle='#2a1a0c'; x.lineWidth=1.2; x.stroke();
+    })(332,22);
+
+    // --- лампы Эдисона на шнурах ---
+    [[118,74],[300,60]].forEach(p=>{
+      x.strokeStyle='#2a1a0c'; x.lineWidth=2;
+      x.beginPath(); x.moveTo(p[0],0); x.lineTo(p[0],p[1]-14); x.stroke();
+      // патрон
+      x.fillStyle='#4a3a24';
+      rr2d(x,p[0]-4,p[1]-16,8,8,2); x.fill();
+      // сияние
+      const lg=x.createRadialGradient(p[0],p[1],2,p[0],p[1],46);
+      lg.addColorStop(0,'rgba(255,214,140,.5)');
+      lg.addColorStop(0.4,'rgba(255,196,100,.16)');
+      lg.addColorStop(1,'rgba(255,196,100,0)');
+      x.fillStyle=lg;
+      x.beginPath(); x.arc(p[0],p[1],46,0,7); x.fill();
+      // колба
+      x.fillStyle='rgba(255,220,150,.9)';
+      x.beginPath(); x.arc(p[0],p[1],7.5,0,7); x.fill();
+      x.strokeStyle='rgba(180,120,40,.8)'; x.lineWidth=1.2; x.stroke();
+      // нить
+      x.strokeStyle='#b8722a'; x.lineWidth=1;
+      x.beginPath(); x.moveTo(p[0]-3,p[1]-2);
+      x.quadraticCurveTo(p[0],p[1]+3,p[0]+3,p[1]-2); x.stroke();
+    });
+
+    // --- прилавок ---
+    const cT=SCENE.counterTop+62; // видимая столешница ниже голов заказчиков
+    // тень за прилавком
+    x.fillStyle='rgba(20,10,4,.35)';
+    x.fillRect(0,cT-8,W,10);
+    // столешница
+    const tg=x.createLinearGradient(0,cT,0,cT+16);
+    tg.addColorStop(0,'#a8724a'); tg.addColorStop(0.35,'#8a5a3e'); tg.addColorStop(1,'#5e3c28');
+    x.fillStyle=tg; x.fillRect(0,cT,W,16);
+    x.fillStyle='rgba(255,240,200,.3)'; x.fillRect(0,cT+1,W,2.4);
+    x.strokeStyle='#2a1a0c'; x.lineWidth=1.6;
+    x.beginPath(); x.moveTo(0,cT); x.lineTo(W,cT); x.moveTo(0,cT+16); x.lineTo(W,cT+16); x.stroke();
+    // фронт с филёнками
+    const fg=x.createLinearGradient(0,cT+16,0,SCENE.counterBot+68);
+    fg.addColorStop(0,'#6e4530'); fg.addColorStop(1,'#4a2c1c');
+    x.fillStyle=fg; x.fillRect(0,cT+16,W,SCENE.counterBot+68-(cT+16));
+    for(let i=0;i<5;i++){
+      const px=10+i*(W-20)/5+4, pw=(W-20)/5-8;
+      x.strokeStyle='rgba(20,10,4,.55)'; x.lineWidth=1.6;
+      rr2d(x,px,cT+24,pw,30,3); x.stroke();
+      x.strokeStyle='rgba(255,240,200,.14)'; x.lineWidth=1.2;
+      rr2d(x,px+2,cT+26,pw-4,26,2); x.stroke();
+    }
+    // латунный поручень
+    x.strokeStyle='#8a6a30'; x.lineWidth=4;
+    x.beginPath(); x.moveTo(6,cT+62); x.lineTo(W-6,cT+62); x.stroke();
+    x.strokeStyle='rgba(255,240,200,.5)'; x.lineWidth=1.3;
+    x.beginPath(); x.moveTo(6,cT+60.6); x.lineTo(W-6,cT+60.6); x.stroke();
+
+    // --- зона верстака ---
+    const bY=cT+70;
+    const wbg=x.createLinearGradient(0,bY,0,H);
+    wbg.addColorStop(0,'#7a5036'); wbg.addColorStop(0.5,'#6e4530'); wbg.addColorStop(1,'#54331f');
+    x.fillStyle=wbg; x.fillRect(0,bY,W,H-bY);
+    // волокна дерева
+    x.strokeStyle='rgba(30,16,8,.25)'; x.lineWidth=1.2;
+    for(let i=0;i<22;i++){
+      const yy=bY+8+i*((H-bY)/22)+(rng()*6-3);
+      x.beginPath();
+      x.moveTo(0,yy);
+      x.bezierCurveTo(W*0.3,yy+rng()*7-3, W*0.7,yy+rng()*7-3, W,yy);
+      x.stroke();
+    }
+    x.strokeStyle='rgba(255,220,170,.08)'; x.lineWidth=1;
+    for(let i=0;i<12;i++){
+      const yy=bY+16+i*((H-bY)/12);
+      x.beginPath(); x.moveTo(0,yy);
+      x.bezierCurveTo(W*0.4,yy+3, W*0.6,yy-3, W,yy);
+      x.stroke();
+    }
+
+    // --- сукно-подложка доски ---
+    const mPad=14;
+    const mx=SCENE.boardX-mPad, my=SCENE.boardY-mPad;
+    const mw=SCENE.boardW+mPad*2, mh=BOARD.rows*SCENE.cell+(BOARD.rows-1)*SCENE.gap+mPad*2;
+    // тень
+    x.fillStyle='rgba(20,10,4,.45)';
+    rr2d(x,mx+3,my+5,mw,mh,12); x.fill();
+    // сукно
+    const felt=x.createLinearGradient(mx,my,mx,my+mh);
+    felt.addColorStop(0,'#3f5c46'); felt.addColorStop(1,'#2c4433');
+    x.fillStyle=felt;
+    rr2d(x,mx,my,mw,mh,12); x.fill();
+    x.strokeStyle='#1c2c20'; x.lineWidth=2; x.stroke();
+    // тиснение-кант
+    x.strokeStyle='rgba(240,208,138,.5)'; x.lineWidth=1.4;
+    x.setLineDash([5,4]);
+    rr2d(x,mx+5,my+5,mw-10,mh-10,8); x.stroke();
+    x.setLineDash([]);
+    // фактура сукна
+    x.fillStyle='rgba(255,255,255,.03)';
+    for(let i=0;i<160;i++){
+      x.fillRect(mx+4+rng()*(mw-8), my+4+rng()*(mh-8), 1.4,1.4);
+    }
+    // латунные уголки сукна
+    x.fillStyle=brassGrad(x,mx,my,mx+22,my+22);
+    [[mx-2,my-2,1,1],[mx+mw-16,my-2,-1,1],[mx-2,my+mh-16,1,-1],[mx+mw-16,my+mh-16,-1,-1]].forEach(p=>{
+      rr2d(x,p[0],p[1],18,18,4); x.fill();
+      x.strokeStyle='#2a1a0c'; x.lineWidth=1.4; x.stroke();
+    });
+
+    // --- лунки клеток ---
+    for(let r=0;r<BOARD.rows;r++)
+      for(let cc=0;cc<BOARD.cols;cc++){
+        const px=SCENE.boardX+cc*(SCENE.cell+SCENE.gap);
+        const py=SCENE.boardY+r*(SCENE.cell+SCENE.gap);
+        // углубление
+        const ig=x.createLinearGradient(px,py,px,py+SCENE.cell);
+        ig.addColorStop(0,'#22352a'); ig.addColorStop(1,'#31473a');
+        x.fillStyle=ig;
+        rr2d(x,px+2,py+2,SCENE.cell-4,SCENE.cell-4,10); x.fill();
+        // латунный кант лунки
+        x.strokeStyle='rgba(201,163,90,.55)'; x.lineWidth=1.6;
+        rr2d(x,px+2,py+2,SCENE.cell-4,SCENE.cell-4,10); x.stroke();
+        x.strokeStyle='rgba(12,20,14,.8)'; x.lineWidth=1.2;
+        rr2d(x,px+4.5,py+4.5,SCENE.cell-9,SCENE.cell-9,8); x.stroke();
+      }
+
+    // --- ящик снизу ---
+    const dY=H-52;
+    x.strokeStyle='#2a1a0c'; x.lineWidth=1.8;
+    x.beginPath(); x.moveTo(0,dY); x.lineTo(W,dY); x.stroke();
+    x.strokeStyle='rgba(20,10,4,.5)'; x.lineWidth=1.4;
+    rr2d(x,16,dY+8,W-32,36,4); x.stroke();
+    // ручки
+    x.strokeStyle='#8a6a30'; x.lineWidth=3.4;
+    [[W*0.3],[W*0.7]].forEach(p=>{
+      x.beginPath(); x.arc(p[0],dY+24,9,Math.PI*0.15,Math.PI*0.85); x.stroke();
+    });
+    x.fillStyle='#8a6a30';
+    [[W*0.3],[W*0.7]].forEach(p=>{
+      x.beginPath(); x.arc(p[0]-9,dY+26,2.2,0,7); x.arc(p[0]+9,dY+26,2.2,0,7); x.fill();
+    });
+
+    // --- виньетка тёплого света ---
+    const vg=x.createRadialGradient(W/2,H*0.42,120,W/2,H*0.55,H*0.72);
+    vg.addColorStop(0,'rgba(255,214,140,.05)');
+    vg.addColorStop(0.6,'rgba(0,0,0,0)');
+    vg.addColorStop(1,'rgba(16,8,4,.5)');
+    x.fillStyle=vg; x.fillRect(0,0,W,H);
+    return c;
+
+    function rr2d(x2,px,py,w,h,r){
+      x2.beginPath();
+      x2.moveTo(px+r,py);
+      x2.arcTo(px+w,py,px+w,py+h,r);
+      x2.arcTo(px+w,py+h,px,py+h,r);
+      x2.arcTo(px,py+h,px,py,r);
+      x2.arcTo(px,py,px+w,py,r);
+      x2.closePath();
+    }
+  }
+  // внешний rr для предметов
+  function rr(x,px,py,w,h,r){
+    x.beginPath();
+    x.moveTo(px+r,py);
+    x.arcTo(px+w,py,px+w,py+h,r);
+    x.arcTo(px+w,py+h,px,py+h,r);
+    x.arcTo(px,py+h,px,py,r);
+    x.arcTo(px,py,px+w,py,r);
+    x.closePath();
+  }
+
+  function initSprites(rng){
+    S.items={
+      g1:drawG1(), g2:drawG2(), g3:drawG3(),
+      t1:drawT1(), t2:drawT2(), t3:drawT3(),
+      a1:drawA1(), a2:drawA2(), a3:drawA3(),
+      a6:drawGold(),
+    };
+    S.cust={};
+    ['owl','fox','mouse'].forEach(k=>{
+      S.cust[k]={wait:customer(k,'wait'), happy:customer(k,'happy'), sad:customer(k,'sad')};
+    });
+    S.cust.baron={wait:customer('baron','wait'), happy:customer('baron','happy'), sad:customer('baron','sad')};
+    S.coin=drawCoin();
+    S.hand=drawHand();
+    S.sparkW=drawSpark('rgba(255,214,140,.9)','rgba(255,246,225,1)',8);
+    S.sparkT=drawSpark('rgba(92,179,164,.9)','rgba(230,255,248,1)',8);
+    bg=drawBg(rng);
+  }
+
+  return { S, initSprites, get bg(){return bg;}, SC };
+})();
+
+</script>
+<script>
+/* COG & CO. — частицы (монеты, искры, кольца) в координатах сцены + DOM-floaters */
+'use strict';
+
+const FX = (function(){
+  let parts=[], rings=[], floats=[];
+  let flashEl=null, floatWrap=null, flashA=0;
+  const MAXP=180;
+
+  function init(){
+    parts=[]; rings=[]; floats=[];
+    flashEl=document.getElementById('flash');
+    floatWrap=document.getElementById('floaters');
+    if(floatWrap) floatWrap.innerHTML='';
+  }
+
+  // kind: 'coin' | 'spark' | 'teal' | 'gearbit'
+  function burst(x,y,kind,n,opt){
+    opt=opt||{};
+    for(let i=0;i<n;i++){
+      if(parts.length>=MAXP) return;
+      const a=Math.random()*6.283, sp=(opt.sp||120)*(0.4+Math.random()*0.9);
+      parts.push({
+        x,y,
+        vx:Math.sin(a)*sp,
+        vy:-(opt.up||120)*(0.5+Math.random()*0.8)+Math.cos(a)*sp*0.3,
+        t:0, life:(opt.life||0.9)*(0.7+Math.random()*0.6),
+        rot:Math.random()*6.28, vr:(Math.random()*2-1)*8,
+        size:(opt.size||1)*(0.7+Math.random()*0.6),
+        kind,
+      });
+    }
+  }
+
+  function ring(x,y,r0,r1,color,life){
+    rings.push({x,y,r0,r1,color:color||'rgba(240,208,138,',life:life||0.5,t:0});
+  }
+
+  function flash(a){ flashA=Math.max(flashA,a); }
+
+  // sx,sy — экранные координаты (перевод делает вызывающий)
+  function floatAt(sx,sy,text,color){
+    if(!floatWrap) return;
+    const el=document.createElement('div');
+    el.className='floater';
+    el.textContent=text;
+    el.style.setProperty('--fc', color||'#5e4620');
+    floatWrap.appendChild(el);
+    floats.push({el, w:el.offsetWidth, sx:sx, sy:sy, t:0, life:1.15});
+  }
+
+  function update(dt){
+    for(let i=parts.length-1;i>=0;i--){
+      const p=parts[i];
+      p.t+=dt;
+      if(p.t>=p.life){ parts.splice(i,1); continue; }
+      p.vy+=(p.kind==='coin'?520:340)*dt;
+      p.x+=p.vx*dt; p.y+=p.vy*dt;
+      p.rot+=p.vr*dt;
+    }
+    for(let i=rings.length-1;i>=0;i--){
+      const r=rings[i]; r.t+=dt;
+      if(r.t>=r.life) rings.splice(i,1);
+    }
+    for(let i=floats.length-1;i>=0;i--){
+      const f=floats[i]; f.t+=dt;
+      if(f.t>=f.life){ f.el.remove(); floats.splice(i,1); continue; }
+      const k=f.t/f.life;
+      const up=U.easeOutCubic(k)*60;
+      const sc=k<0.18? 0.6+U.easeOutBack(k/0.18)*0.4 : 1;
+      f.el.style.transform='translate('+(f.sx-f.w/2)+'px,'+(f.sy-26-up)+'px) scale('+sc.toFixed(3)+')';
+      f.el.style.opacity=k>0.7? String(1-(k-0.7)/0.3) : '1';
+    }
+    if(flashA>0&&flashEl){
+      flashEl.style.opacity=String(Math.min(0.8,flashA));
+      flashA=Math.max(0,flashA-dt*2.6);
+      if(flashA<=0) flashEl.style.opacity='0';
+    }
+  }
+
+  // рисуется из game.render в координатах сцены
+  function draw(x){
+    for(const r of rings){
+      const k=r.t/r.life;
+      x.strokeStyle=r.color+(0.8*(1-k)).toFixed(2)+')';
+      x.lineWidth=3*(1-k*0.5);
+      x.beginPath();
+      x.arc(r.x, r.y, U.lerp(r.r0,r.r1,U.easeOutCubic(k)), 0, 7);
+      x.stroke();
+    }
+    for(const p of parts){
+      const k=1-p.t/p.life;
+      if(p.kind==='coin'){
+        x.save();
+        x.translate(p.x,p.y);
+        x.rotate(p.rot);
+        x.scale(Math.abs(Math.cos(p.rot*1.7))*0.7+0.3, 1); // «вращение» монеты
+        x.globalAlpha=Math.min(1,k*2.4);
+        x.drawImage(ART.S.coin,-13*p.size,-13*p.size,26*p.size,26*p.size);
+        x.restore();
+        x.globalAlpha=1;
+      } else if(p.kind==='gearbit'){
+        x.save();
+        x.translate(p.x,p.y);
+        x.rotate(p.rot);
+        x.globalAlpha=k;
+        x.fillStyle='#c9a35a';
+        x.fillRect(-2.4*p.size,-2.4*p.size,4.8*p.size,4.8*p.size);
+        x.strokeStyle='#5e4620'; x.lineWidth=1;
+        x.strokeRect(-2.4*p.size,-2.4*p.size,4.8*p.size,4.8*p.size);
+        x.restore();
+        x.globalAlpha=1;
+      } else {
+        const im=p.kind==='teal'?ART.S.sparkT:ART.S.sparkW;
+        x.globalCompositeOperation='lighter';
+        x.globalAlpha=k;
+        const s=9*p.size;
+        x.drawImage(im,p.x-s,p.y-s,s*2,s*2);
+        x.globalCompositeOperation='source-over';
+        x.globalAlpha=1;
+      }
+    }
+  }
+
+  return { init, burst, ring, flash, floatAt, update, draw };
+})();
+
+</script>
+<script>
+/* COG & CO. — merge-ядро: drag&drop, очередь заказов с терпением-циферблатами,
+   диспенсер, твист-«двойной заказ», барон с невозможным тир-6, автопилот с рукой */
+'use strict';
+
+const GAME = (function(){
+  const G={};
+
+  let rng=null;
+  let vw=1, vh=1, scale=1, ox=0, oy=0;
+
+  // ---- доска ----
+  let grid=[], items=[];
+  let dragIt=null, dragOff={x:0,y:0}, pointer={x:0,y:0};
+  let hintPair=null, hintT=0;
+
+  // ---- заказы ----
+  let orderIdx=0, order=null, orderState='none'; // none|arriving|active|leaving|done
+  let orderT=0, patience=0, missed=0, done=0, coins=0;
+  let queueShift=0; // анимация подъезда очереди
+
+  // ---- сессия ----
+  G.t=0; G.over=false; G.outcome=null;
+  G.hadInput=false; G.idleT=0; G.ts=1;
+  let slowmoT=0, banners={}, baronT=-1, saluteT=-1, shakeT=0;
+  let spawnCharges=3, spawnUsed=0, leverT=0;
+
+  // ---- автопилот ----
+  let ap={op:null, t:0, hx:0, hy:0, hItem:null, mistakeDone:false, thinkT:0};
+
+  // ---------------- ИНИЦИАЛИЗАЦИЯ ----------------
+  G.init=function(){ G.restart(); };
+
+  G.relayout=function(w,h){
+    vw=w; vh=h;
+    scale=Math.min(vw/SCENE.W, vh/SCENE.H);
+    ox=(vw-SCENE.W*scale)/2;
+    oy=(vh-SCENE.H*scale)/2;
+  };
+
+  function cellCX(c){ return SCENE.boardX+c*(SCENE.cell+SCENE.gap)+SCENE.cell/2; }
+  function cellCY(r){ return SCENE.boardY+r*(SCENE.cell+SCENE.gap)+SCENE.cell/2; }
+  function toScene(px,py){ return {x:(px-ox)/scale, y:(py-oy)/scale}; }
+  function toScreen(sx,sy){ return {x:sx*scale+ox, y:sy*scale+oy}; }
+
+  function addItem(ln,tier,r,c){
+    const it={ln,tier,r,c,x:cellCX(c),y:cellCY(r),state:'idle',t:0,scale:1,born:0};
+    grid[r][c]=it;
+    items.push(it);
+    return it;
+  }
+
+  G.restart=function(){
+    rng=makeRng(20260810);
+    grid=[]; items=[];
+    for(let r=0;r<BOARD.rows;r++){ grid.push([]); for(let c=0;c<BOARD.cols;c++) grid[r].push(null); }
+    START_BOARD.forEach((row,r)=>row.forEach((code,c)=>{
+      if(code) addItem(code[0], +code[1], r, c);
+    }));
+    dragIt=null; hintPair=null; hintT=0;
+    orderIdx=0; order=null; orderState='none'; orderT=0; patience=0;
+    missed=0; done=0; coins=0; queueShift=0;
+    G.t=0; G.over=false; G.outcome=null;
+    G.hadInput=false; G.idleT=0; G.ts=1;
+    slowmoT=0; banners={}; baronT=-1; saluteT=-1; shakeT=0;
+    spawnCharges=3; spawnUsed=0; leverT=0;
+    ap={op:null,t:0,hx:SCENE.W/2,hy:SCENE.H*0.6,hItem:null,mistakeDone:false,thinkT:0.4};
+    FX.init();
+    UI.reset();
+    AUDIO.setScene('play');
+    console.log('[COG&CO] restart');
+  };
+
+  function once(k,fn){ if(!banners[k]){ banners[k]=1; fn(); } }
+
+  // ---------------- ЗАКАЗЫ ----------------
+  function nextOrder(){
+    if(finishT>0||G.over) return;
+    if(orderIdx>=3){ startBaron(); return; }
+    const def=ORDERS[orderIdx];
+    order={
+      def, who:def.who,
+      needs:def.need.map(n=>({ln:n[0],tier:n[1],met:false})),
+      mood:'wait',
+    };
+    orderState='arriving'; orderT=0;
+    patience=def.patience;
+    AUDIO.sfx('bell');
+    if(orderIdx===2){
+      once('twist',()=>{
+        UI.banner('DOUBLE ORDER!','#8e3b4e');
+        UI.sub('Two items — and he is in a hurry!');
+        AUDIO.setScene('twist');
+      });
+    }
+  }
+
+  function orderComplete(){
+    orderState='leaving'; orderT=0;
+    order.mood='happy';
+    done++;
+    const reward=order.def.reward*(done>=2?2:1);
+    coins+=reward;
+    UI.setCoins(coins);
+    UI.setOrders(done);
+    const bp=bubblePos();
+    FX.burst(bp.x,bp.y+30,'coin',10,{up:190,sp:120});
+    const sp=toScreen(bp.x,bp.y);
+    FX.floatAt(sp.x,sp.y,'+'+reward+(done>=2?' ×2!':''),'#5e4620');
+    AUDIO.sfx('orderDone');
+    AUDIO.sfx('coins');
+    if(done>=2) once('cta2',()=>UI.toast('⚙ 9 patent lines in the full game'));
+    // слоу-мо «успел в последний момент»
+    if(patience<order.def.patience*0.12){
+      G.ts=0.3; slowmoT=0.9;
+      UI.banner('JUST IN TIME!','#3f8a7e');
+      AUDIO.sfx('slowmo');
+    }
+    console.log('[GAME] ORDER_DONE '+orderIdx);
+  }
+
+  function orderExpired(){
+    orderState='leaving'; orderT=0;
+    order.mood='sad';
+    missed++;
+    AUDIO.sfx('grumpy');
+    if(missed>=2){
+      // честный провал после второго ухода
+      setTimeout(()=>{},0);
+      UI.banner('THE SHOP IS EMPTY…','#8e3b4e');
+      finishSoon('lose');
+    } else {
+      UI.banner('HE LEFT…','#8e3b4e');
+      UI.sub('One more miss and the shop closes!');
+    }
+    console.log('[GAME] ORDER_MISS '+orderIdx);
+  }
+
+  let finishT=-1, finishOut=null;
+  function finishSoon(out){ finishT=1.4; finishOut=out; }
+
+  function startBaron(){
+    orderState='baron'; orderT=0; baronT=0;
+    AUDIO.sfx('baron');
+    AUDIO.setScene('none');
+  }
+
+  function updateOrders(dt){
+    if(orderState==='none'){
+      orderT+=dt;
+      if(orderT>0.5) nextOrder();
+      return;
+    }
+    orderT+=dt;
+    if(orderState==='arriving'){
+      if(orderT>=0.7){ orderState='active'; orderT=0; }
+      return;
+    }
+    if(orderState==='active'){
+      patience-=dt*(order.def.fast?2:1);
+      if(patience<=0){ patience=0; orderExpired(); }
+      return;
+    }
+    if(orderState==='leaving'){
+      if(orderT>=0.8){
+        orderIdx++;
+        orderState='none'; orderT=0.2;
+      }
+      return;
+    }
+    if(orderState==='baron'){
+      baronT+=dt;
+      shakeT=baronT<1.6? 1 : 0;
+      if(baronT>0.4) once('baronB',()=>{ UI.banner('TIER 6?!','#8e3b4e'); AUDIO.sfx('dramatic'); });
+      if(baronT>2.3) once('finW',()=>finishSoon('win'));
+    }
+  }
+
+  // позиция пузыря активного заказа
+  function bubblePos(){
+    return {x:SCENE.custSlots[0]+52, y:SCENE.custY-84};
+  }
+
+  // ---------------- MERGE / ДОСТАВКА ----------------
+  function tryMerge(a,b){
+    if(a===b) return false;
+    if(a.ln!==b.ln||a.tier!==b.tier||a.tier>=3) return false;
+    // b остаётся на месте, a вливается
+    grid[a.r][a.c]=null;
+    removeItem(a);
+    const nt=b.tier+1;
+    grid[b.r][b.c]=null;
+    removeItem(b);
+    const it=addItem(b.ln,nt,b.r,b.c);
+    it.born=0.001; it.scale=0.2;
+    FX.burst(it.x,it.y,'gearbit',9,{up:110,sp:130,life:0.7});
+    FX.burst(it.x,it.y,'spark',5,{up:60,sp:60,life:0.4});
+    FX.ring(it.x,it.y,10,44,'rgba(240,208,138,',0.45);
+    const sp=toScreen(it.x,it.y);
+    FX.floatAt(sp.x,sp.y,LINES[it.ln][nt]+'!','#5e4620');
+    AUDIO.sfx('merge',nt);
+    hintPair=null;
+    return true;
+  }
+
+  function removeItem(it){
+    const i=items.indexOf(it);
+    if(i>=0) items.splice(i,1);
+  }
+
+  function tryDeliver(it){
+    if(!order||orderState!=='active') return false;
+    const need=order.needs.find(n=>!n.met&&n.ln===it.ln&&n.tier===it.tier);
+    if(!need) return false;
+    grid[it.r][it.c]=null;
+    it.state='deliver';
+    it.t=0;
+    const bp=bubblePos();
+    it.flyFrom={x:it.x,y:it.y};
+    it.flyTo={x:bp.x+(order.needs.length>1?(order.needs.indexOf(need)===0?-20:20):0), y:bp.y};
+    it.flyDur=0.45;
+    it.needRef=need;
+    AUDIO.sfx('deliver');
+    return true;
+  }
+
+  function landDeliver(it){
+    it.needRef.met=true;
+    removeItem(it);
+    FX.burst(it.flyTo.x,it.flyTo.y,'spark',6,{up:40,sp:70,life:0.4});
+    AUDIO.sfx('check');
+    if(order.needs.every(n=>n.met)) orderComplete();
+  }
+
+  function flyItem(it, r, c){
+    it.state='fly'; it.t=0;
+    it.flyFrom={x:it.x,y:it.y};
+    it.flyTo={x:cellCX(c),y:cellCY(r)};
+    it.flyDur=0.22;
+    grid[it.r][it.c]=null;
+    it.r=r; it.c=c;
+    grid[r][c]=it;
+  }
+
+  function bounceBack(it){
+    it.state='fly'; it.t=0;
+    it.flyFrom={x:it.x,y:it.y};
+    it.flyTo={x:cellCX(it.c),y:cellCY(it.r)};
+    it.flyDur=0.26;
+    AUDIO.sfx('nope');
+  }
+
+  function freeCellNear(px,py){
+    let best=null,bd=1e9;
+    for(let r=0;r<BOARD.rows;r++)
+      for(let c=0;c<BOARD.cols;c++)
+        if(!grid[r][c]){
+          const d=U.d2(cellCX(c),cellCY(r),px,py);
+          if(d<bd){bd=d;best={r,c};}
+        }
+    return best;
+  }
+
+  function spawnFromDispenser(){
+    if(spawnCharges<=0){ AUDIO.sfx('nope'); return false; }
+    const code=SPAWN_SEQ[spawnUsed];
+    spawnCharges--; spawnUsed++;
+    leverT=0.001;
+    const cell=freeCellNear(SCENE.dispX,SCENE.dispY-60);
+    if(!cell) return false;
+    const it=addItem(code[0],+code[1],cell.r,cell.c);
+    it.state='fly'; it.t=0;
+    it.flyFrom={x:SCENE.dispX-26,y:SCENE.dispY-24};
+    it.flyTo={x:cellCX(cell.c),y:cellCY(cell.r)};
+    it.flyDur=0.4;
+    it.x=it.flyFrom.x; it.y=it.flyFrom.y;
+    it.born=0.001; it.scale=0.5;
+    AUDIO.sfx('spawn');
+    FX.burst(SCENE.dispX-26,SCENE.dispY-24,'spark',4,{up:60,sp:60,life:0.35});
+    return true;
+  }
+
+  // ---------------- ВВОД ----------------
+  G.pointerDown=function(px,py){
+    if(G.over) return;
+    const s=toScene(px,py);
+    pointer=s;
+    G.hadInput=true; G.idleT=0;
+    UI.tut(false);
+    ap.op=null; ap.hItem=null;
+    // диспенсер
+    if(U.d2(s.x,s.y,SCENE.dispX,SCENE.dispY-16)<40*40){
+      spawnFromDispenser();
+      return;
+    }
+    // тап по пузырю — авто-доставка подходящего
+    const bp=bubblePos();
+    if(order&&orderState==='active'&&U.d2(s.x,s.y,bp.x,bp.y)<58*58){
+      const need=order.needs.find(n=>!n.met);
+      for(const it of items){
+        if(it.state==='idle'&&order.needs.some(n=>!n.met&&n.ln===it.ln&&n.tier===it.tier)){
+          tryDeliver(it);
+          return;
+        }
+      }
+    }
+    // взять предмет
+    for(const it of items){
+      if(it.state!=='idle') continue;
+      if(U.d2(it.x,it.y,s.x,s.y)<(SCENE.cell*0.62)*(SCENE.cell*0.62)){
+        dragIt=it; it.state='drag';
+        dragOff.x=0; dragOff.y=-24;
+        AUDIO.sfx('pick');
+        break;
+      }
+    }
+  };
+  G.pointerMove=function(px,py){
+    pointer=toScene(px,py);
+    if(dragIt) G.idleT=0;
+  };
+  G.pointerUp=function(){
+    if(!dragIt) return;
+    const it=dragIt; dragIt=null;
+    it.state='idle';
+    // доставка заказчику
+    if(it.y<SCENE.boardY-40){
+      if(tryDeliver(it)) return;
+      bounceBack(it);
+      if(order&&orderState==='active') AUDIO.sfx('grumble');
+      return;
+    }
+    // клетка под пальцем
+    let target=null, bd=1e9;
+    for(let r=0;r<BOARD.rows;r++)
+      for(let c=0;c<BOARD.cols;c++){
+        const d=U.d2(cellCX(c),cellCY(r),it.x,it.y);
+        if(d<bd){bd=d;target={r,c};}
+      }
+    if(!target||bd>(SCENE.cell*0.9)*(SCENE.cell*0.9)){ bounceBack(it); return; }
+    const occ=grid[target.r][target.c];
+    if(!occ||occ===it){ flyItem(it,target.r,target.c); if(occ!==it) AUDIO.sfx('place'); }
+    else if(occ.ln===it.ln&&occ.tier===it.tier&&occ.tier<3){
+      grid[it.r][it.c]=null;
+      it.x=occ.x; it.y=occ.y;
+      tryMerge(it,occ);
+    }
+    else bounceBack(it);
+  };
+
+  // ---------------- АВТОПИЛОТ ----------------
+  function apPlan(){
+    if(!order||orderState!=='active') return null;
+    // «ошибка приоритета» на двойном заказе — один раз
+    if(order.def.fast&&!ap.mistakeDone){
+      ap.mistakeDone=true;
+      const g=items.find(i=>i.state==='idle'&&i.ln==='g'&&i.tier===1);
+      const a=items.find(i=>i.state==='idle'&&i.ln==='a'&&i.tier===1);
+      if(g&&a) return {type:'mistake', from:g, to:a};
+    }
+    // 1) можно сдать
+    for(const it of items){
+      if(it.state==='idle'&&order.needs.some(n=>!n.met&&n.ln===it.ln&&n.tier===it.tier))
+        return {type:'deliver', from:it};
+    }
+    // 2) мерж по нужной линейке
+    for(const n of order.needs){
+      if(n.met) continue;
+      for(let tier=n.tier-1;tier>=1;tier--){
+        const pool=items.filter(i=>i.state==='idle'&&i.ln===n.ln&&i.tier===tier);
+        if(pool.length>=2) return {type:'merge', from:pool[0], to:pool[1]};
+      }
+      // 3) не хватает базы — спавнер
+      const base=items.filter(i=>i.state==='idle'&&i.ln===n.ln).length;
+      if(base===0||countLine(n)<needBase(n)){
+        if(spawnCharges>0) return {type:'spawn'};
+      }
+    }
+    // 4) любой мерж (переработка излишков)
+    for(const it of items){
+      if(it.state!=='idle') continue;
+      const pair=items.find(o=>o!==it&&o.state==='idle'&&o.ln===it.ln&&o.tier===it.tier&&it.tier<3);
+      if(pair) return {type:'merge', from:it, to:pair};
+    }
+    if(spawnCharges>0) return {type:'spawn'};
+    return null;
+  }
+  function countLine(n){
+    let units=0;
+    for(const i of items) if(i.ln===n.ln) units+=Math.pow(2,i.tier-1);
+    return units;
+  }
+  function needBase(n){ return Math.pow(2,n.tier-1); }
+
+  function apUpdate(dt){
+    const apOn=!G.hadInput||G.idleT>1.6;
+    if(!apOn||G.over){ ap.op=null; return; }
+    if(!ap.op){
+      ap.thinkT-=dt;
+      if(ap.thinkT>0) return;
+      ap.op=apPlan();
+      ap.t=0;
+      // на «горящем» заказе руки движутся быстрее
+      const rush=order&&order.def&&order.def.fast;
+      ap.thinkT=(rush?0.28:0.55)+rng()*(rush?0.12:0.3);
+      if(!ap.op) return;
+      if(ap.op.type==='spawn'){ ap.op.tx=SCENE.dispX; ap.op.ty=SCENE.dispY-16; }
+    }
+    const op=ap.op;
+    ap.t+=dt;
+    const rush=order&&order.def&&order.def.fast;
+    const grab=rush?0.26:0.4, carry=rush?0.34:0.5;
+    if(op.type==='spawn'){
+      // рука к рычагу и нажать
+      const k=U.clamp(ap.t/0.45,0,1);
+      ap.hx=U.lerp(ap.hx,op.tx,U.easeOutCubic(k)*0.4+0.12);
+      ap.hy=U.lerp(ap.hy,op.ty,U.easeOutCubic(k)*0.4+0.12);
+      if(ap.t>0.55){ spawnFromDispenser(); ap.op=null; }
+      return;
+    }
+    if(op.type==='deliver'){
+      const it=op.from;
+      if(it.state!=='idle'&&ap.t<grab){ ap.op=null; return; }
+      if(ap.t<grab){
+        ap.hx=U.damp(ap.hx,it.x,14,dt);
+        ap.hy=U.damp(ap.hy,it.y,14,dt);
+      } else {
+        tryDeliver(it);
+        ap.op=null;
+      }
+      return;
+    }
+    // merge / mistake: перенос from → to
+    const from=op.from, to=op.to;
+    if((from.state!=='idle'&&from!==ap.hItem)||(to.state!=='idle')){ ap.op=null; ap.hItem=null; return; }
+    if(ap.t<grab){
+      ap.hx=U.damp(ap.hx,from.x,14,dt);
+      ap.hy=U.damp(ap.hy,from.y,14,dt);
+    } else if(ap.t<grab+carry){
+      ap.hItem=from;
+      const k=U.easeInOut(U.clamp((ap.t-grab)/carry,0,1));
+      from.x=U.lerp(from.x,to.x,k*0.35+0.1);
+      from.y=U.lerp(from.y,to.y-14,k*0.35+0.1)-Math.sin(k*Math.PI)*10;
+      ap.hx=from.x; ap.hy=from.y+6;
+    } else {
+      ap.hItem=null;
+      if(op.type==='mistake'){
+        const spd=toScreen(to.x,to.y-30);
+        FX.floatAt(spd.x,spd.y,'oops!','#8e3b4e');
+        bounceBack(from);
+        AUDIO.sfx('grumble');
+      } else {
+        grid[from.r][from.c]=null;
+        from.x=to.x; from.y=to.y;
+        tryMerge(from,to);
+      }
+      ap.op=null;
+    }
+  }
+
+  // ---------------- АПДЕЙТ ----------------
+  G.update=function(dt){
+    if(G.over){ FX.update(dt); return; }
+    G.t+=dt;
+    G.idleT+=dt;
+    if(slowmoT>0){ slowmoT-=dt; if(slowmoT<=0) G.ts=1; }
+    const sdt=dt*G.ts;
+
+    if(G.t>=1.0&&!G.hadInput) once('tut',()=>UI.tut(true));
+    if(G.t>=3.6&&!G.hadInput) UI.tut(false);
+
+    updateOrders(sdt);
+    apUpdate(sdt);
+
+    // предметы: полёты/рождение/драг
+    for(const it of items.slice()){
+      if(it.born>0){
+        it.born+=dt;
+        const k=U.clamp(it.born/0.4,0,1);
+        it.scale=0.2+U.easeOutBack(k)*0.8+ (k>=1?0:0);
+        if(it.born>0.45){ it.born=0; it.scale=1; }
+      }
+      if(it.state==='fly'){
+        it.t+=dt;
+        const k=U.clamp(it.t/it.flyDur,0,1);
+        it.x=U.lerp(it.flyFrom.x,it.flyTo.x,U.easeOutCubic(k));
+        it.y=U.lerp(it.flyFrom.y,it.flyTo.y,U.easeOutCubic(k))-Math.sin(k*Math.PI)*16;
+        if(k>=1){ it.state='idle'; it.x=it.flyTo.x; it.y=it.flyTo.y; }
+      } else if(it.state==='deliver'){
+        it.t+=dt;
+        const k=U.clamp(it.t/it.flyDur,0,1);
+        it.x=U.lerp(it.flyFrom.x,it.flyTo.x,U.easeInOut(k));
+        it.y=U.lerp(it.flyFrom.y,it.flyTo.y,U.easeInOut(k))-Math.sin(k*Math.PI)*30;
+        it.scale=1-k*0.35;
+        if(k>=1) landDeliver(it);
+      } else if(it.state==='drag'){
+        it.x=U.damp(it.x,pointer.x+dragOff.x,26,dt);
+        it.y=U.damp(it.y,pointer.y+dragOff.y,26,dt);
+      }
+    }
+
+    // подсказка-нить: ближайшая мержабельная пара
+    hintT+=dt;
+    if(!dragIt){
+      hintPair=null;
+      let bd=1e9;
+      for(const a of items){
+        if(a.state!=='idle') continue;
+        for(const b of items){
+          if(b===a||b.state!=='idle') continue;
+          if(a.ln===b.ln&&a.tier===b.tier&&a.tier<3){
+            const d=U.d2(a.x,a.y,b.x,b.y);
+            if(d<bd){bd=d;hintPair=[a,b];}
+          }
+        }
+      }
+    }
+
+    leverT=leverT>0? leverT+dt : 0;
+    if(leverT>0.5) leverT=0;
+    shakeT=Math.max(0,shakeT-dt*0);
+
+    if(finishT>0){
+      finishT-=dt;
+      if(finishT<=0) finish(finishOut);
+    }
+    if(saluteT>0) saluteT-=dt;
+
+    FX.update(dt);
+    UI.setTimeHUD&&UI.setTimeHUD(G.t);
+  };
+
+  function finish(out){
+    G.phaseOver=true;
+    G.over=true; G.outcome=out;
+    AUDIO.setScene(out==='win'?'winCard':'loseCard');
+    AUDIO.sfx(out==='win'?'fanfare':'lose');
+    UI.showEnd(out, done, missed, coins);
+    console.log('[GAME] OUTCOME '+out+' done='+done+' missed='+missed+' coins='+coins);
+  }
+
+  // «ALL ORDERS DONE» → салют → барон (вызывается из updateOrders через orderIdx===3)
+  // startBaron уже назначает финал; салют при done===3:
+  function maybeSalute(){
+    if(done===3&&!banners.salute){
+      banners.salute=1;
+      UI.banner('ALL ORDERS DONE! ★★★','#3f8a7e');
+      FX.flash(0.35);
+      for(let i=0;i<3;i++){
+        FX.burst(SCENE.W/2+(i-1)*90, SCENE.boardY-40,'coin',8,{up:240,sp:150});
+      }
+      AUDIO.sfx('salute');
+    }
+  }
+
+  // ---------------- РЕНДЕР ----------------
+  G.render=function(x, simT){
+    // боковые панели-дерево при широком экране
+    x.fillStyle='#241408';
+    x.fillRect(0,0,vw,vh);
+    x.save();
+    x.translate(ox,oy);
+    x.scale(scale,scale);
+
+    x.drawImage(ART.bg,0,0,SCENE.W,SCENE.H);
+
+    drawDispenser(x,simT);
+    drawCustomers(x,simT);
+
+    // нить-подсказка
+    if(hintPair&&!G.over){
+      const [a,b]=hintPair;
+      const pu=Math.sin(hintT*5)*0.5+0.5;
+      x.strokeStyle='rgba(240,208,138,'+(0.45+pu*0.4)+')';
+      x.lineWidth=2.4;
+      x.setLineDash([6,7]);
+      x.lineDashOffset=-hintT*26;
+      x.beginPath();
+      x.moveTo(a.x,a.y);
+      x.quadraticCurveTo((a.x+b.x)/2,(a.y+b.y)/2-34,b.x,b.y);
+      x.stroke();
+      x.setLineDash([]);
+      for(const it of hintPair){
+        x.strokeStyle='rgba(240,208,138,'+(0.35+pu*0.35)+')';
+        x.lineWidth=2;
+        x.beginPath(); x.arc(it.x,it.y,SCENE.cell*0.44+pu*2,0,7); x.stroke();
+      }
+    }
+
+    // предметы (drag — последним)
+    const sorted=items.slice().sort((p,q)=>(p===dragIt?1:0)-(q===dragIt?1:0));
+    for(const it of sorted){
+      const sp=ART.S.items[it.ln+it.tier];
+      if(!sp) continue;
+      const jitter=(orderState==='baron'&&baronT<1.6)? Math.sin(simT*46+it.c*3+it.r*5)*2 : 0;
+      const s=(it.state==='drag'?1.15:1)*it.scale;
+      const w=84*s, h=84*s;
+      if(it.state==='drag'){
+        x.fillStyle='rgba(16,10,4,.35)';
+        x.beginPath(); x.ellipse(it.x,it.y+30,26,9,0,0,7); x.fill();
+      }
+      x.drawImage(sp, it.x-w/2+jitter, it.y-h/2, w, h);
+    }
+
+    FX.draw(x);
+
+    // призрачная рука автопилота
+    const apOn=(!G.hadInput||G.idleT>1.6)&&!G.over&&ap.op;
+    if(apOn){
+      x.globalAlpha=0.92;
+      x.drawImage(ART.S.hand, ap.hx-28, ap.hy-8, 56, 62);
+      x.globalAlpha=1;
+    }
+    x.restore();
+  };
+
+  function drawDispenser(x,simT){
+    const dx=SCENE.dispX, dy=SCENE.dispY;
+    // труба-корпус
+    const g=x.createLinearGradient(dx-30,dy-40,dx+26,dy+10);
+    g.addColorStop(0,'#f0d08a'); g.addColorStop(0.5,'#c9a35a'); g.addColorStop(1,'#8a6a30');
+    x.fillStyle=g;
+    x.beginPath();
+    x.moveTo(dx-8,dy-44);
+    x.quadraticCurveTo(dx+30,dy-44, dx+30,dy-6);
+    x.lineTo(dx+30,dy+6);
+    x.quadraticCurveTo(dx+30,dy+14, dx+20,dy+14);
+    x.lineTo(dx-10,dy+14);
+    x.quadraticCurveTo(dx-20,dy+14, dx-20,dy+2);
+    x.lineTo(dx-20,dy-24);
+    x.quadraticCurveTo(dx-20,dy-42, dx-8,dy-44);
+    x.closePath();
+    x.fill();
+    x.strokeStyle='#2a1a0c'; x.lineWidth=2.2; x.stroke();
+    // раструб влево
+    x.fillStyle=g;
+    x.beginPath();
+    x.moveTo(dx-20,dy-30);
+    x.lineTo(dx-38,dy-36);
+    x.quadraticCurveTo(dx-44,dy-27, dx-38,dy-16);
+    x.lineTo(dx-20,dy-22);
+    x.closePath(); x.fill();
+    x.strokeStyle='#2a1a0c'; x.lineWidth=2; x.stroke();
+    x.fillStyle='rgba(20,10,4,.65)';
+    x.beginPath(); x.ellipse(dx-39,dy-26,4.4,9,0.14,0,7); x.fill();
+    // блик корпуса
+    x.strokeStyle='rgba(255,244,214,.6)'; x.lineWidth=2;
+    x.beginPath(); x.moveTo(dx-14,dy-38); x.quadraticCurveTo(dx-17,dy-20, dx-15,dy+6); x.stroke();
+    // рычаг
+    const la=leverT>0? Math.sin(U.clamp(leverT/0.4,0,1)*Math.PI)*0.9 : 0;
+    x.save();
+    x.translate(dx+12,dy-40);
+    x.rotate(-0.5+la);
+    x.strokeStyle='#2a1a0c'; x.lineWidth=5.6;
+    x.beginPath(); x.moveTo(0,0); x.lineTo(0,-22); x.stroke();
+    x.strokeStyle='#8a6a30'; x.lineWidth=3;
+    x.beginPath(); x.moveTo(0,0); x.lineTo(0,-22); x.stroke();
+    x.fillStyle='#8e3b4e';
+    x.beginPath(); x.arc(0,-24,5.4,0,7); x.fill();
+    x.strokeStyle='#2a1a0c'; x.lineWidth=1.6; x.stroke();
+    x.fillStyle='rgba(255,244,214,.5)';
+    x.beginPath(); x.arc(-1.6,-25.6,1.7,0,7); x.fill();
+    x.restore();
+    // лампы-заряды
+    for(let i=0;i<3;i++){
+      const lx=dx-8+i*12, ly=dy+6;
+      const on=i<spawnCharges;
+      x.fillStyle=on?'#ffd98c':'#4a3a24';
+      x.beginPath(); x.arc(lx,ly,3.4,0,7); x.fill();
+      x.strokeStyle='#2a1a0c'; x.lineWidth=1.2; x.stroke();
+      if(on){
+        x.globalCompositeOperation='lighter';
+        x.globalAlpha=0.4+Math.sin(simT*3+i)*0.15;
+        x.drawImage(ART.S.sparkW,lx-7,ly-7,14,14);
+        x.globalCompositeOperation='source-over';
+        x.globalAlpha=1;
+      }
+    }
+    // табличка
+    x.fillStyle='#4a3a24';
+    x.fillRect(dx-18,dy+18,44,11);
+    x.strokeStyle='#2a1a0c'; x.lineWidth=1.2; x.strokeRect(dx-18,dy+18,44,11);
+    x.fillStyle='#f0d08a';
+    x.font='700 7px "Courier New",monospace';
+    x.textAlign='center';
+    x.fillText('PARTS',dx+4,dy+26);
+  }
+
+  function drawCustomers(x,simT){
+    if(!order&&orderState!=='baron') return;
+    // очередь: активный + следующие силуэты
+    const slotY=SCENE.custY;
+    // следующие в очереди (тусклее, меньше)
+    for(let q=orderIdx+1;q<3&&orderState!=='baron';q++){
+      const slot=q-orderIdx;
+      if(slot>2) break;
+      const cx=SCENE.custSlots[slot]+ (orderState==='leaving'? (1-Math.min(orderT/0.8,1))*0 : 0);
+      const sp=ART.S.cust[ORDERS[q].who].wait;
+      const s=slot===1?0.8:0.68;
+      x.save();
+      x.globalAlpha=slot===1?0.75:0.55;
+      x.filter='none';
+      const w=116*s;
+      x.drawImage(sp,cx-w/2,slotY-w*0.62,w,w);
+      x.restore();
+      x.globalAlpha=1;
+    }
+    if(orderState==='baron'){
+      // БАРОН по центру, крупный
+      const k=U.clamp(baronT/0.6,0,1);
+      const cx=U.lerp(SCENE.W+90,SCENE.W/2,U.easeOutCubic(k));
+      const sp=ART.S.cust.baron.wait;
+      const w=116*1.28;
+      x.drawImage(sp,cx-w/2,slotY-w*0.6,w,w);
+      if(k>=1){
+        drawBubble(x,cx+58,slotY-92,[{gold:true}],1,-1,simT);
+      }
+      return;
+    }
+    // активный заказчик
+    let cx=SCENE.custSlots[0];
+    let mood=order.mood;
+    if(orderState==='arriving'){
+      cx=U.lerp(-80,SCENE.custSlots[0],U.easeOutCubic(U.clamp(orderT/0.7,0,1)));
+    } else if(orderState==='leaving'){
+      const k=U.clamp(orderT/0.8,0,1);
+      cx=U.lerp(SCENE.custSlots[0], mood==='sad'? SCENE.W+90 : -90, U.easeInCubic(k));
+    }
+    const spc=ART.S.cust[order.who][mood];
+    const bob=Math.sin(simT*2.2)*2;
+    x.drawImage(spc,cx-58,slotY-70+bob,116,116);
+    // пузырь с потребностями + циферблат
+    if(orderState==='active'||orderState==='arriving'){
+      const k=orderState==='arriving'?U.clamp((orderT-0.25)/0.4,0,1):1;
+      if(k>0){
+        x.save();
+        x.globalAlpha=k;
+        drawBubble(x,cx+52,slotY-84+bob*0.5,order.needs,k,
+          orderState==='active'? patience/order.def.patience : 1, simT);
+        x.restore();
+        x.globalAlpha=1;
+      }
+    }
+  }
+
+  function drawBubble(x,bx,by,needs,k,patFrac,simT){
+    const isGold=needs[0]&&needs[0].gold;
+    const w=isGold? 92 : (needs.length>1? 118 : 78);
+    const h=isGold? 92 : 66;
+    // пузырь
+    x.fillStyle='#f7efd9';
+    x.strokeStyle='#5e4620'; x.lineWidth=2;
+    roundRect(x,bx-w/2,by-h/2,w,h,12);
+    x.fill(); x.stroke();
+    // хвостик
+    x.fillStyle='#f7efd9';
+    x.beginPath();
+    x.moveTo(bx-w/2+14,by+h/2-2);
+    x.lineTo(bx-w/2+2,by+h/2+14);
+    x.lineTo(bx-w/2+26,by+h/2-2);
+    x.closePath(); x.fill();
+    x.strokeStyle='#5e4620'; x.lineWidth=2;
+    x.beginPath();
+    x.moveTo(bx-w/2+14,by+h/2-1);
+    x.lineTo(bx-w/2+2,by+h/2+14);
+    x.lineTo(bx-w/2+26,by+h/2-1);
+    x.stroke();
+    x.fillStyle='#f7efd9';
+    x.fillRect(bx-w/2+13,by+h/2-3,14,4);
+    // содержимое
+    if(isGold){
+      const pu=1+Math.sin(simT*3.4)*0.04;
+      x.drawImage(ART.S.items.a6,bx-48*pu,by-50*pu,96*pu,96*pu);
+      // «?!»
+      x.fillStyle='#8e3b4e';
+      x.font='700 20px "Times New Roman",serif';
+      x.textAlign='center';
+      x.fillText('?!',bx+34,by-28);
+      return;
+    }
+    const n=needs.length;
+    needs.forEach((nd,i)=>{
+      const ix=bx+(n>1?(i===0?-26:26):0);
+      const sp=ART.S.items[nd.ln+nd.tier];
+      x.save();
+      if(nd.met) x.globalAlpha=0.45;
+      x.drawImage(sp,ix-24,by-26,48,48);
+      x.restore();
+      x.globalAlpha=1;
+      if(nd.met){
+        x.strokeStyle='#3f8a7e'; x.lineWidth=4;
+        x.beginPath();
+        x.moveTo(ix-10,by+2); x.lineTo(ix-2,by+10); x.lineTo(ix+12,by-8);
+        x.stroke();
+      }
+    });
+    // циферблат терпения
+    if(patFrac!==undefined&&patFrac<1){
+      const px=bx-w/2+2, py=by-h/2+2;
+      const urgent=patFrac<0.3;
+      x.fillStyle='#f7efd9';
+      x.beginPath(); x.arc(px,py,13,0,7); x.fill();
+      x.strokeStyle=urgent?'#8e3b4e':'#5e4620'; x.lineWidth=2;
+      if(urgent&&Math.sin(simT*10)>0){ x.lineWidth=3; }
+      x.beginPath(); x.arc(px,py,13,0,7); x.stroke();
+      // сектор терпения
+      x.fillStyle=urgent?'rgba(142,59,78,.75)':(patFrac<0.6?'rgba(201,163,90,.8)':'rgba(63,138,126,.7)');
+      x.beginPath();
+      x.moveTo(px,py);
+      x.arc(px,py,10,-Math.PI/2,-Math.PI/2+patFrac*Math.PI*2);
+      x.closePath(); x.fill();
+      // стрелка
+      x.strokeStyle='#2e2318'; x.lineWidth=1.8;
+      const ha=-Math.PI/2+patFrac*Math.PI*2;
+      x.beginPath(); x.moveTo(px,py); x.lineTo(px+Math.cos(ha)*9,py+Math.sin(ha)*9); x.stroke();
+      // ушки будильника
+      x.strokeStyle='#5e4620'; x.lineWidth=2;
+      x.beginPath(); x.arc(px-8,py-11,3,Math.PI*0.7,Math.PI*1.6); x.stroke();
+      x.beginPath(); x.arc(px+8,py-11,3,Math.PI*1.4,Math.PI*2.3); x.stroke();
+    }
+  }
+
+  function roundRect(x,px,py,w,h,r){
+    x.beginPath();
+    x.moveTo(px+r,py);
+    x.arcTo(px+w,py,px+w,py+h,r);
+    x.arcTo(px+w,py+h,px,py+h,r);
+    x.arcTo(px,py+h,px,py,r);
+    x.arcTo(px,py,px+w,py,r);
+    x.closePath();
+  }
+
+  // hook из orderComplete: салют после третьего
+  const _oc=orderComplete;
+  orderComplete=function(){ _oc(); maybeSalute(); };
+
+  // ---------------- QA ----------------
+  G.state=function(){
+    return {
+      t:+G.t.toFixed(2), over:G.over, outcome:G.outcome,
+      orderIdx, orderState, done, missed, coins,
+      patience:+patience.toFixed(2),
+      items:items.length, charges:spawnCharges,
+      apOp:ap.op?ap.op.type:null,
+      hadInput:G.hadInput, idle:+G.idleT.toFixed(2),
+      board:grid.map(row=>row.map(i=>i?i.ln+i.tier:'--').join(',')),
+    };
+  };
+  G.qaExpire=function(){ if(orderState==='active') patience=0.01; };
+  G.qaCoins=function(n){ coins=n; UI.setCoins(n); };
+
+  return G;
+})();
+
+</script>
+<script>
+/* COG & CO. — DOM-HUD: картуши, баннеры, эндкард-синька с эволюцией патентов */
+'use strict';
+
+const UI = (function(){
+  const E={};
+  let subT=null, lastCoins=-1, coinTween=null;
+
+  function $(id){ return document.getElementById(id); }
+
+  function init(){
+    ['logo','getpill','ordn','coinn','tut','banner','subbanner','endcard','endtitle','endsub',
+     'evo','cta','replay','mute','mwave','toast']
+      .forEach(id=>E[id]=$(id));
+
+    E.getpill.addEventListener('click',()=>{
+      console.log('[GAME] CTA_CLICK mini');
+      AUDIO.ensure(); AUDIO.sfx('uiTap');
+      toast('Opening the full workshop… ⚙');
+    });
+    E.cta.addEventListener('click',()=>{
+      console.log('[GAME] CTA_CLICK endcard');
+      AUDIO.sfx('uiTap');
+      toast('Opening the full workshop… ⚙');
+    });
+    E.replay.addEventListener('click',()=>{
+      console.log('[GAME] REPLAY');
+      AUDIO.ensure();
+      GAME.restart();
+    });
+    E.mute.addEventListener('click',()=>{
+      AUDIO.ensure();
+      const m=AUDIO.toggleMute();
+      E.mwave.style.display=m?'none':'';
+      E.mute.style.opacity=m?0.62:1;
+    });
+  }
+
+  function reset(){
+    E.endcard.classList.remove('on');
+    E.banner.classList.remove('pop');
+    E.subbanner.classList.remove('on');
+    E.tut.style.opacity='0';
+    E.getpill.style.display='';
+    document.getElementById('midbar').style.display='';
+    lastCoins=-1;
+    setOrders(0); setCoins(0);
+  }
+
+  function tut(show){ E.tut.style.opacity=show?'1':'0'; }
+
+  function banner(text,color){
+    E.banner.textContent=text;
+    E.banner.style.setProperty('--bc', color||'#5e4620');
+    E.banner.classList.remove('pop');
+    void E.banner.offsetWidth;
+    E.banner.classList.add('pop');
+  }
+
+  function sub(text){
+    E.subbanner.textContent=text;
+    E.subbanner.classList.add('on');
+    clearTimeout(subT);
+    subT=setTimeout(()=>E.subbanner.classList.remove('on'), 2600);
+  }
+
+  function setOrders(n){ E.ordn.textContent=n+'/3'; }
+
+  function setCoins(n){
+    if(n===lastCoins) return;
+    const from=lastCoins<0?0:lastCoins;
+    lastCoins=n;
+    cancelAnimationFrame(coinTween);
+    const t0=performance.now();
+    function step(t){
+      const k=Math.min(1,(t-t0)/500);
+      E.coinn.textContent=String(Math.round(U.lerp(from,n,U.easeOutCubic(k))));
+      if(k<1) coinTween=requestAnimationFrame(step);
+    }
+    coinTween=requestAnimationFrame(step);
+  }
+
+  // ---------- эндкард: эволюция патентов ----------
+  function buildEvo(){
+    E.evo.innerHTML='';
+    EVO.forEach((tier,i)=>{
+      const n=i+1;
+      const d=document.createElement('div');
+      let cls='tier';
+      if(n<=3) cls+=' done';
+      if(n===6) cls+=' gold';
+      d.className=cls;
+      const stroke=n===6?'#ffd98c':(n<=3?'#cfe4f7':'rgba(207,228,247,.55)');
+      const dash=(n>3&&n!==6)?' stroke-dasharray="4 3"':'';
+      d.innerHTML=
+        (n===6?'<div class="glowtag">UNLOCK</div>':'')+
+        '<svg viewBox="0 0 48 48" fill="none" stroke="'+stroke+'"'+dash+'>'+tier.ic+'</svg>'+
+        '<div class="tn">T'+n+' · '+tier.nm+'</div>'+
+        (n<=3?'<div class="chk">✓</div>':'')+
+        (n>6?'<svg class="lk" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2.5" fill="rgba(207,228,247,.5)"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10" fill="none" stroke="rgba(207,228,247,.5)" stroke-width="2.4"/></svg>':'');
+      E.evo.appendChild(d);
+    });
+  }
+
+  function showEnd(outcome, done, missed, coins){
+    E.getpill.style.display='none';
+    document.getElementById('midbar').style.display='none';
+    E.endcard.classList.add('on');
+    if(outcome==='win'){
+      const stars='★'.repeat(Math.max(1,3-missed))+'☆'.repeat(missed);
+      E.endtitle.textContent=stars+' MASTER CLOCKSMITH';
+      E.endsub.textContent='orders '+done+'/3 · '+coins+' coins earned · but TIER 6…';
+    } else {
+      E.endtitle.textContent='THE SHOP CLOSED EARLY…';
+      E.endsub.textContent="they'll come back — rematch? · "+coins+' coins kept';
+    }
+    buildEvo();
+  }
+
+  function toast(text){
+    E.toast.textContent=text;
+    E.toast.classList.add('on');
+    clearTimeout(toast._t);
+    toast._t=setTimeout(()=>E.toast.classList.remove('on'), 1700);
+  }
+
+  return { init, reset, tut, banner, sub, setOrders, setCoins, showEnd, toast };
+})();
+
+</script>
+<script>
+/* COG & CO. — boot, fixed-step loop, resize, drag-input, QA hooks */
+'use strict';
+
+(function(){
+  const QA={ errors:[], seed:20260810 };
+  window.__QA=QA;
+  window.addEventListener('error',e=>{
+    if(QA.errors.length<12) QA.errors.push(String(e.message||e));
+  });
+
+  let cv, x, dpr=1, vw=0, vh=0;
+  let last=0, acc=0, simT=0;
+  let hardPause=false, autoPause=false, booted=false;
+  const STEP=1/60;
+
+  function boot(){
+    cv=document.getElementById('cv');
+    try{
+      x=cv.getContext('2d',{alpha:false});
+      if(!x) throw new Error('no 2d ctx');
+    }catch(e){
+      document.getElementById('nocv').style.display='flex';
+      return;
+    }
+    ART.initSprites(makeRng(20260810));
+    UI.init();
+    vw=window.innerWidth||document.documentElement.clientWidth;
+    vh=window.innerHeight||document.documentElement.clientHeight;
+    GAME.relayout(vw,vh);
+    GAME.init();
+    resize();
+    bindInput();
+    window.addEventListener('resize',resize);
+    window.addEventListener('orientationchange',()=>setTimeout(resize,60));
+    document.addEventListener('visibilitychange',()=>{ autoPause=document.hidden; });
+    booted=true;
+    requestAnimationFrame(loop);
+    console.log('[COG&CO] booted');
+  }
+
+  function resize(){
+    vw=window.innerWidth||document.documentElement.clientWidth;
+    vh=window.innerHeight||document.documentElement.clientHeight;
+    dpr=Math.min(window.devicePixelRatio||1,2);
+    cv.width=Math.ceil(vw*dpr);
+    cv.height=Math.ceil(vh*dpr);
+    GAME.relayout(vw,vh);
+  }
+
+  function bindInput(){
+    const el=document.getElementById('wrap');
+    let usedPointerDown=false;
+    const down=(px,py)=>{ AUDIO.ensure(); if(!GAME.over) GAME.pointerDown(px,py); };
+    const move=(px,py)=>{ if(!GAME.over) GAME.pointerMove(px,py); };
+    const up=()=>{ if(!GAME.over) GAME.pointerUp(); };
+    el.addEventListener('pointerdown',e=>{ usedPointerDown=true; down(e.clientX,e.clientY); });
+    el.addEventListener('pointermove',e=>move(e.clientX,e.clientY));
+    window.addEventListener('pointerup',up);
+    window.addEventListener('pointercancel',up);
+    el.addEventListener('mousedown',e=>{ if(!usedPointerDown) down(e.clientX,e.clientY); });
+    el.addEventListener('touchstart',e=>{
+      if(usedPointerDown) return;
+      const t=e.touches[0];
+      if(t) down(t.clientX,t.clientY);
+    },{passive:true});
+    el.addEventListener('touchmove',e=>{
+      const t=e.touches[0];
+      if(t) move(t.clientX,t.clientY);
+    },{passive:true});
+    window.addEventListener('touchend',up);
+  }
+
+  function frame(){
+    x.setTransform(dpr,0,0,dpr,0,0);
+    GAME.render(x,simT);
+  }
+
+  function loop(ms){
+    requestAnimationFrame(loop);
+    let dt=Math.min(0.05,Math.max(0.0005,(ms-last)/1000));
+    last=ms;
+    if(hardPause||autoPause) return;
+    try{
+      acc+=dt;
+      let n=0;
+      while(acc>=STEP&&n<3){
+        GAME.update(STEP);
+        simT+=STEP;
+        acc-=STEP;
+        n++;
+      }
+      if(n===3) acc=0;
+      frame();
+    }catch(e){
+      if(QA.errors.length<12){
+        QA.errors.push('FRAME '+(e&&e.message||e));
+        console.error('frame error',e);
+      }
+    }
+  }
+
+  // ---------------- QA ----------------
+  QA.draw=function(){ if(booted) frame(); };
+  QA.snap=function(q){ QA.draw(); return cv.toDataURL('image/jpeg',q||0.72); };
+  QA.pause=function(b){ hardPause=!!b; };
+  QA.ff=function(sec){
+    let n=Math.round(sec/STEP);
+    while(n-->0){ GAME.update(STEP); simT+=STEP; }
+    QA.draw();
+  };
+  QA.state=function(){
+    const s=GAME.state();
+    s.errors=QA.errors.slice();
+    return s;
+  };
+  QA.expire=function(){ GAME.qaExpire(); };
+  QA.restart=function(){ GAME.restart(); };
+  QA.touch=function(){ GAME.hadInput=true; GAME.idleT=0; };
+
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot);
+  else boot();
+})();
+
+</script>
+</body>
+</html>

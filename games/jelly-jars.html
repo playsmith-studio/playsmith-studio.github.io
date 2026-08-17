@@ -1,0 +1,2759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 3.5c4.4 0 8 3.4 8 8.2 0 3.4-1.6 6-4 7.3-1.2.7-2.6 1-4 1s-2.8-.3-4-1c-2.4-1.3-4-3.9-4-7.3C4 6.9 7.6 3.5 12 3.5z' fill='%23ff5470'/><ellipse cx='9.2' cy='8.4' rx='2.4' ry='1.6' fill='%23ffd7de' transform='rotate(-28 9.2 8.4)'/><circle cx='9.4' cy='13' r='1.2' fill='%234a2320'/><circle cx='14.6' cy='13' r='1.2' fill='%234a2320'/><path d='M10.6 15.6q1.4 1.3 2.8 0' stroke='%234a2320' stroke-width='1.1' fill='none' stroke-linecap='round'/></svg>">
+<title>JELLY JARS — playable</title>
+<style>
+  :root{
+    --straw:#ff5470; --lime:#6fd84a; --lemon:#ffcf3d; --berry:#4aa8ff;
+    --mint:#3ce0c2; --oran:#ff9636; --viol:#a86aff;
+    --choco:#5a2d20; --cream:#fff6e4; --paper:#fffdf8; --gum:#ff4f9e;
+    /* шрифтовая пара: Verdana-чёрный (широкий, «пухлый») + Trebuchet italic — НЕ как у соседей */
+    --fD:Verdana,'DejaVu Sans',Geneva,sans-serif;
+    --fS:'Trebuchet MS','DejaVu Sans',Tahoma,sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+  html,body{width:100%;height:100%;overflow:hidden;background:#fdeed3;position:fixed;inset:0;
+    font-family:var(--fS);touch-action:none;overscroll-behavior:none}
+  #wrap{position:absolute;inset:0;overflow:hidden}
+  canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .hidden{display:none!important}
+  .noevents{pointer-events:none}
+
+  /* ---------- Стикер-язык: белая обводка + мягкая тень + лёгкий наклон ---------- */
+  .stk{position:relative;border:3px solid var(--paper);border-radius:18px;
+    box-shadow:0 4px 12px rgba(150,70,30,.20), 0 1px 3px rgba(150,70,30,.12)}
+
+  #hud{position:absolute;inset:0;pointer-events:none;z-index:20}
+  #topbar{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);left:12px;right:12px;
+    display:flex;justify-content:space-between;align-items:flex-start}
+
+  /* лого: прыгающие цветные буквы на белом стикере */
+  #logo{display:flex;align-items:center;gap:1px;padding:8px 13px 9px;
+    background:var(--paper);transform:rotate(-2.5deg);border-radius:16px;
+    box-shadow:0 4px 12px rgba(150,70,30,.22);
+    font-family:var(--fD);font-weight:900;font-size:clamp(13px,3.7vw,17px);letter-spacing:.02em}
+  #logo b{font-weight:900;display:inline-block;animation:letterbob 2.6s ease-in-out infinite}
+  #logo b:nth-child(2n){animation-delay:-.9s}
+  #logo b:nth-child(3n){animation-delay:-1.7s}
+  #logo .sp{width:.42em}
+  @keyframes letterbob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-1.6px) rotate(3deg)}}
+
+  #getpill{pointer-events:auto;cursor:pointer;
+    padding:10px 16px;border-radius:22px;transform:rotate(2deg);
+    background:linear-gradient(180deg,#ff77b8 0%,var(--gum) 100%);
+    color:#fff;font-family:var(--fD);font-weight:900;font-size:clamp(11px,3.2vw,14px);
+    letter-spacing:.08em;text-shadow:0 1.5px 0 rgba(150,20,80,.45);
+    border:3px solid var(--paper);
+    box-shadow:0 4px 12px rgba(200,50,120,.30);
+    animation:gumsquish 2.6s ease-in-out infinite}
+  @keyframes gumsquish{0%,26%,100%{transform:rotate(2deg) scale(1,1)}
+    6%{transform:rotate(2deg) scale(1.09,.9)}
+    12%{transform:rotate(2deg) scale(.94,1.07)}
+    18%{transform:rotate(2deg) scale(1.04,.97)}}
+
+  /* полоса прогресса: 7 мини-банок внутри одного стикера */
+  #setstrip{position:absolute;top:calc(env(safe-area-inset-top,0px) + 62px);left:50%;
+    transform:translateX(-50%) rotate(-1deg);display:flex;align-items:center;gap:7px;
+    background:var(--paper);border-radius:15px;padding:7px 13px;
+    box-shadow:0 4px 10px rgba(150,70,30,.18)}
+  .jc{width:15px;height:21px;border-radius:4px 4px 6px 6px;position:relative;
+    background:linear-gradient(180deg,#f2e3cf 0%,#e8d5bc 100%);
+    box-shadow:inset 0 0 0 1.5px rgba(120,80,40,.22);overflow:hidden}
+  .jc::before{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(var(--f,0)*100%);
+    background:var(--c,#ccc);transition:height .25s ease}
+  .jc::after{content:"";position:absolute;top:0;left:1px;right:1px;height:3.5px;border-radius:2px;
+    background:rgba(120,80,40,.25)}
+  .jc.done{box-shadow:inset 0 0 0 1.5px rgba(120,80,40,.30),0 0 8px 1px rgba(255,200,80,.55)}
+  .jc.done::after{background:linear-gradient(180deg,#ffd76e,#e8a93e)}
+  .jc.pop{animation:jcpop .45s cubic-bezier(.2,2.4,.4,1)}
+  @keyframes jcpop{0%{transform:scale(1)}45%{transform:scale(1.45)}100%{transform:scale(1)}}
+
+  /* tutorial: белая перчатка «тап-тап» */
+  #tut{position:absolute;left:50%;top:58%;transform:translate(-50%,-6%);display:flex;
+    flex-direction:column;align-items:center;gap:4px;transition:opacity .3s ease;z-index:22;pointer-events:none}
+  #hand{width:clamp(52px,13vw,68px);height:auto;transform-origin:36% 20%;
+    animation:handtap 1.15s ease-in-out infinite;filter:drop-shadow(0 5px 9px rgba(120,50,20,.35))}
+  @keyframes handtap{0%,100%{transform:translateY(0) scale(1)}18%{transform:translateY(9px) scale(.94)}30%{transform:translateY(0) scale(1)}48%{transform:translateY(9px) scale(.94)}62%,95%{transform:translateY(0) scale(1)}}
+  #tut .label{color:#fff;font-family:var(--fD);font-weight:900;
+    font-size:clamp(15px,4.4vw,20px);letter-spacing:.12em;
+    background:var(--choco);padding:6px 14px;border-radius:14px;border:2.5px solid var(--paper);
+    box-shadow:0 3px 8px rgba(90,45,32,.35);transform:rotate(-2deg)}
+
+  /* banner: жирный белый с цветной обводкой-леденцом + прыжок с покачиванием */
+  #banner{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(.6);opacity:0;
+    color:#fff;font-family:var(--fD);font-weight:900;font-size:clamp(24px,7.6vw,42px);
+    letter-spacing:.06em;text-align:center;white-space:nowrap;z-index:21;
+    text-shadow:0 2.5px 0 var(--bc,#e8458c),0 -2px 0 var(--bc,#e8458c),2px 0 0 var(--bc,#e8458c),-2px 0 0 var(--bc,#e8458c),
+      2px 3px 0 var(--bc,#e8458c),-2px 3px 0 var(--bc,#e8458c),0 7px 16px rgba(140,60,30,.4)}
+  #banner.pop{animation:bpop 1.45s cubic-bezier(.2,1.7,.35,1) forwards}
+  @keyframes bpop{0%{opacity:0;transform:translate(-50%,-50%) scale(.45) rotate(-7deg)}
+    16%{opacity:1;transform:translate(-50%,-50%) scale(1.1) rotate(2.5deg)}
+    28%{transform:translate(-50%,-50%) scale(.98) rotate(-1deg)}
+    38%{transform:translate(-50%,-50%) scale(1.02) rotate(0deg)}
+    76%{opacity:1;transform:translate(-50%,-50%) scale(1)}
+    100%{opacity:0;transform:translate(-50%,-56%) scale(1.04)}}
+  /* паника: красный стикер, дрожит */
+  #panic{position:absolute;left:50%;top:29%;transform:translate(-50%,-50%) rotate(-3deg);display:none;
+    color:#fff;font-family:var(--fD);font-weight:900;font-size:clamp(22px,6.8vw,36px);letter-spacing:.06em;
+    background:linear-gradient(180deg,#ff6a5e,#e83a3a);padding:12px 26px;border-radius:18px;
+    border:4px solid var(--paper);box-shadow:0 8px 22px rgba(190,40,40,.4);z-index:21;white-space:nowrap;
+    text-shadow:0 2px 0 rgba(140,20,20,.5)}
+  #panic.on{display:block;animation:panicshake .5s ease-in-out infinite}
+  @media (orientation:portrait){ #panic{top:16%} #subbanner{top:12.5%} }
+  @keyframes panicshake{0%,100%{transform:translate(-50%,-50%) rotate(-3deg)}25%{transform:translate(-51%,-49%) rotate(-1.4deg)}75%{transform:translate(-49%,-51%) rotate(-4.2deg)}}
+  #subbanner{position:absolute;left:50%;top:21.5%;transform:translate(-50%,-50%);opacity:0;
+    color:var(--choco);font-family:var(--fS);font-style:italic;font-weight:700;white-space:nowrap;
+    font-size:clamp(14px,4vw,18px);letter-spacing:.03em;text-align:center;z-index:21;transition:opacity .3s;
+    background:rgba(255,253,248,.92);padding:7px 16px;border-radius:14px;
+    box-shadow:0 3px 10px rgba(150,70,30,.18)}
+  #subbanner.on{opacity:1}
+
+  /* floaters */
+  #floaters{position:absolute;inset:0;overflow:hidden;z-index:18;pointer-events:none}
+  .floater{position:absolute;left:0;top:0;color:#fff;font-family:var(--fD);font-weight:900;
+    font-size:clamp(15px,4.4vw,21px);letter-spacing:.04em;
+    text-shadow:0 2px 0 var(--fc,#c9852a),0 -1.5px 0 var(--fc,#c9852a),1.5px 0 0 var(--fc,#c9852a),-1.5px 0 0 var(--fc,#c9852a),0 4px 10px rgba(140,60,30,.35);
+    will-change:transform,opacity;white-space:nowrap}
+
+  /* undo: круглый стикер */
+  #undo{pointer-events:auto;cursor:pointer;position:absolute;
+    right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:25;
+    width:58px;height:58px;border-radius:50%;border:3px solid var(--paper);
+    background:linear-gradient(180deg,#8fd9ff,#4aa8ff);display:none;
+    align-items:center;justify-content:center;flex-direction:column;gap:0;
+    box-shadow:0 4px 12px rgba(60,120,200,.35);transform:rotate(3deg);
+    color:#fff;font-family:var(--fD);font-weight:900}
+  #undo.on{display:flex}
+  #undo.used{filter:grayscale(.8) opacity(.55);pointer-events:none}
+  #undo .arr{font-size:23px;line-height:1;text-shadow:0 2px 0 rgba(20,80,150,.4)}
+  #undo .lbl{font-size:8.5px;letter-spacing:.1em}
+  #undo.urge{animation:undourge .7s ease-in-out infinite}
+  @keyframes undourge{0%,100%{transform:rotate(3deg) scale(1);box-shadow:0 4px 12px rgba(60,120,200,.35)}
+    50%{transform:rotate(3deg) scale(1.14);box-shadow:0 4px 20px 4px rgba(90,180,255,.6)}}
+
+  #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:40}
+
+  /* ---------- endcard: светлая витрина-открытка ---------- */
+  #endcard{position:absolute;inset:0;z-index:30;display:none;align-items:center;justify-content:center;
+    background:
+      radial-gradient(90% 70% at 50% 42%,rgba(255,230,190,.22) 0%,transparent 60%),
+      linear-gradient(180deg,rgba(84,30,52,.86) 0%,rgba(58,22,40,.92) 100%)}
+  #endcard.on{display:flex}
+  .card{display:flex;flex-direction:column;align-items:center;gap:clamp(8px,1.7vh,14px);
+    width:min(88vw,430px);padding:clamp(16px,2.8vh,26px) clamp(18px,4.8vw,30px) clamp(18px,3vh,26px);
+    position:relative;border-radius:26px;border:4px solid var(--paper);
+    background:linear-gradient(180deg,#fffdf6 0%,var(--cream) 100%);
+    box-shadow:0 18px 50px rgba(40,10,25,.45), 0 4px 14px rgba(40,10,25,.3);
+    animation:cardin .65s cubic-bezier(.2,1.5,.3,1) both;overflow:hidden}
+  /* карамельная лента сверху карточки */
+  .card::before{content:"";position:absolute;top:0;left:0;right:0;height:14px;
+    background:repeating-linear-gradient(-55deg,#ff77b8 0 14px,#fff0f6 14px 28px)}
+  @keyframes cardin{from{opacity:0;transform:translateY(46px) scale(.9) rotate(-2deg)}to{opacity:1;transform:none}}
+  .biglogo{margin-top:8px;display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1}
+  .biglogo .l1{font-family:var(--fD);font-size:clamp(30px,8.8vw,44px);font-weight:900;letter-spacing:.01em;display:flex}
+  .biglogo .l1 b{display:inline-block;animation:letterbob 2.4s ease-in-out infinite}
+  .biglogo .l1 b:nth-child(2n){animation-delay:-.8s}
+  .biglogo .l1 b:nth-child(3n){animation-delay:-1.5s}
+  .biglogo .l1 .sp{width:.4em}
+  .biglogo .l2{font-family:var(--fS);font-style:italic;font-weight:700;font-size:clamp(12px,3.5vw,16px);
+    letter-spacing:.4em;color:#b0806a;margin-right:-.4em;margin-top:4px}
+  #endtitle{font-family:var(--fD);font-size:clamp(19px,5.6vw,27px);font-weight:900;color:var(--choco);
+    letter-spacing:.05em;text-align:center}
+  #endsub{font-family:var(--fS);font-style:italic;font-size:clamp(13px,3.7vw,16px);color:#9a6a50;
+    text-align:center;margin-top:-4px}
+  .hearts{display:flex;gap:4px;align-items:center}
+  .hearts svg{width:clamp(18px,5.2vw,23px);height:auto;filter:drop-shadow(0 2px 4px rgba(230,80,140,.35))}
+  .hearts .score{color:var(--choco);font-family:var(--fD);font-weight:900;font-size:clamp(12px,3.5vw,15px);margin-left:6px}
+  /* витрина следующих уровней: подарочные коробки на полке */
+  #boxrow{display:flex;gap:clamp(7px,2vw,12px);justify-content:center;align-items:flex-end;width:100%;
+    padding:4px 6px 0}
+  .gbox{width:clamp(44px,12vw,58px);height:clamp(40px,10.8vw,52px);position:relative;border-radius:7px;
+    display:flex;align-items:center;justify-content:center;
+    font-family:var(--fD);font-weight:900;font-size:clamp(14px,4vw,18px);color:#fff;
+    box-shadow:0 3px 7px rgba(140,60,30,.25), inset 0 -5px 0 rgba(0,0,0,.10)}
+  .gbox::before{content:"";position:absolute;left:calc(50% - 5px);top:0;bottom:0;width:10px;
+    background:rgba(255,255,255,.38);border-radius:2px}
+  .gbox::after{content:"";position:absolute;left:0;right:0;top:calc(50% - 5px);height:10px;
+    background:rgba(255,255,255,.38);border-radius:2px}
+  .gbox .n,.gbox svg{position:relative;z-index:1;text-shadow:0 2px 0 rgba(0,0,0,.30),0 0 6px rgba(0,0,0,.25)}
+  .gbox.done .n{color:#1e5c12;text-shadow:0 1px 0 rgba(255,255,255,.55)}
+  .gbox.next .n{text-shadow:0 2px 0 rgba(140,80,0,.55),0 0 7px rgba(120,60,0,.4)}
+  .gbox .bow{position:absolute;z-index:2;top:-9px;left:50%;transform:translateX(-50%);width:22px;height:12px}
+  .gbox.done{background:linear-gradient(180deg,#8fe07a,#57b83e)}
+  .gbox.next{background:linear-gradient(180deg,#ffd76e,#f0a83a);animation:nextglow 1.6s ease-in-out infinite}
+  @keyframes nextglow{0%,100%{box-shadow:0 3px 7px rgba(140,60,30,.25), inset 0 -5px 0 rgba(0,0,0,.10)}
+    50%{box-shadow:0 3px 16px 5px rgba(255,190,60,.55), inset 0 -5px 0 rgba(0,0,0,.10)}}
+  .gbox.lock{background:linear-gradient(180deg,#d8b8d8,#a888b8)}
+  .gbox.lock svg{width:44%;height:auto}
+  #shelfline{width:92%;height:9px;border-radius:5px;margin-top:-3px;
+    background:linear-gradient(180deg,#e0aa64,#c08343);box-shadow:0 3px 5px rgba(140,60,30,.28)}
+  #morebadge{font-family:var(--fS);font-style:italic;font-size:clamp(11px,3.1vw,13px);color:#b0806a;margin-top:-1px}
+  /* CTA: жвачно-розовый, желейный squash */
+  #cta{pointer-events:auto;cursor:pointer;position:relative;overflow:hidden;border:none;outline:none;
+    width:100%;padding:clamp(14px,2.3vh,19px) 10px;border-radius:22px;
+    border:4px solid var(--paper);
+    background:linear-gradient(180deg,#ff8ac2 0%,var(--gum) 55%,#e83a86 100%);
+    color:#fff;font-family:var(--fD);font-size:clamp(17px,5.1vw,23px);font-weight:900;letter-spacing:.07em;
+    text-shadow:0 2px 0 rgba(150,20,80,.5);
+    box-shadow:0 6px 16px rgba(200,50,120,.4);
+    animation:ctasquish 2.2s ease-in-out infinite}
+  @keyframes ctasquish{0%,30%,100%{transform:scale(1,1)}
+    7%{transform:scale(1.07,.91)}
+    14%{transform:scale(.95,1.06)}
+    21%{transform:scale(1.03,.98)}}
+  #cta .shine{position:absolute;top:0;bottom:0;left:-38%;width:26%;transform:skewX(-22deg);
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);
+    animation:ctashine 2.2s ease-in-out infinite}
+  @keyframes ctashine{0%,55%{left:-38%}85%,100%{left:118%}}
+  #replay{pointer-events:auto;cursor:pointer;border:none;outline:none;
+    background:#fff;color:#c05a86;font-family:var(--fS);font-style:italic;font-weight:700;
+    font-size:clamp(13px,3.7vw,16px);letter-spacing:.04em;padding:10px 26px;border-radius:18px;
+    box-shadow:0 3px 9px rgba(150,70,30,.20), inset 0 0 0 2px #ffd9ea}
+  #replay:active{transform:scale(.96)}
+  #endfoot{font-family:var(--fS);font-size:10px;color:#c0a088;letter-spacing:.03em;text-align:center}
+
+  #toast{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 26px);
+    transform:translateX(-50%) translateY(20px) rotate(-1deg);
+    background:var(--choco);color:#ffe9d9;border:3px solid var(--paper);border-radius:16px;
+    font-family:var(--fS);font-style:italic;font-weight:700;
+    font-size:clamp(12px,3.4vw,14px);padding:11px 19px;opacity:0;transition:all .3s ease;
+    z-index:50;pointer-events:none;white-space:nowrap;box-shadow:0 5px 14px rgba(90,45,32,.35)}
+  #toast.on{opacity:1;transform:translateX(-50%) translateY(0) rotate(-1deg)}
+
+  #mute{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);left:14px;z-index:25;
+    width:46px;height:46px;border-radius:50%;border:3px solid var(--paper);
+    background:linear-gradient(180deg,#ffd76e,#f0a83a);transform:rotate(-3deg);
+    display:flex;align-items:center;justify-content:center;cursor:pointer;pointer-events:auto;
+    box-shadow:0 4px 10px rgba(190,120,40,.35)}
+  #mute svg{width:21px;height:21px}
+
+  #nocv{position:absolute;inset:0;z-index:60;display:none;align-items:center;justify-content:center;flex-direction:column;
+    gap:16px;background:linear-gradient(180deg,#ffe9c9,#f8d8a8);color:var(--choco);text-align:center;padding:24px;
+    font-family:var(--fS)}
+  #nocv h1{font-family:var(--fD);letter-spacing:.02em}
+
+  /* компактный эндкард в ландшафте */
+  @media (orientation:landscape) and (max-height:520px){
+    .card{gap:5px;padding:10px 22px 12px;border-radius:20px}
+    .card::before{height:9px}
+    .biglogo{margin-top:6px}
+    .biglogo .l1{font-size:22px}
+    .biglogo .l2{font-size:10px;letter-spacing:.3em;margin-top:2px}
+    #endtitle{font-size:18px}
+    #endsub{font-size:12px;margin-top:-3px}
+    .hearts svg{width:15px}
+    .hearts .score{font-size:11px}
+    .gbox{width:38px;height:34px;font-size:13px;border-radius:5px}
+    .gbox .bow{width:16px;height:9px;top:-7px}
+    #shelfline{height:6px}
+    #morebadge{font-size:10px;margin-top:-2px}
+    #cta{padding:9px;font-size:16px;border-radius:16px;border-width:3px}
+    #replay{padding:6px 18px;font-size:12px}
+    #endfoot{display:none}
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="cv"></canvas>
+
+  <div id="hud" class="noevents">
+    <div id="topbar">
+      <div id="logo">
+        <b style="color:#ff5470">J</b><b style="color:#ff9636">E</b><b style="color:#ffcf3d;text-shadow:0 1px 0 rgba(160,110,0,.3)">L</b><b style="color:#6fd84a">L</b><b style="color:#3ce0c2">Y</b><span class="sp"></span><b style="color:#4aa8ff">J</b><b style="color:#a86aff">A</b><b style="color:#ff5470">R</b><b style="color:#ff9636">S</b>
+      </div>
+      <div id="getpill">PLAY&nbsp;FREE&nbsp;🍬</div>
+    </div>
+
+    <div id="setstrip">
+      <div class="jc" id="jc0" style="--c:#ff5470"></div>
+      <div class="jc" id="jc1" style="--c:#6fd84a"></div>
+      <div class="jc" id="jc2" style="--c:#ffcf3d"></div>
+      <div class="jc" id="jc3" style="--c:#4aa8ff"></div>
+      <div class="jc" id="jc4" style="--c:#3ce0c2"></div>
+      <div class="jc" id="jc5" style="--c:#ff9636"></div>
+      <div class="jc" id="jc6" style="--c:#a86aff"></div>
+    </div>
+
+    <div id="tut">
+      <svg id="hand" viewBox="0 0 60 78">
+        <circle cx="30" cy="13" r="8.5" fill="none" stroke="#ff4f9e" stroke-width="2.6" stroke-dasharray="3.5 4.5" opacity=".95"/>
+        <path d="M26 40 V17 a4 4 0 0 1 8 0 v23 h6 c3 0 5 2 5 5 v6 c0 9.4 -7.6 17 -17 17 c-9.4 0 -17 -7.6 -17 -17 c0 -7.6 6 -13 15 -13 z"
+          fill="#fff" stroke="#5a2d20" stroke-width="2.7" stroke-linejoin="round"/>
+        <path d="M23 55 q7 4 14 0" fill="none" stroke="rgba(90,45,32,.35)" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <div class="label">TAP!</div>
+    </div>
+
+    <div id="banner"></div>
+    <div id="panic">NO MOVES?</div>
+    <div id="subbanner"></div>
+  </div>
+
+  <div id="floaters" class="noevents"></div>
+
+  <div id="undo"><span class="arr">↺</span><span class="lbl">UNDO</span></div>
+
+  <div id="endcard">
+    <div class="card">
+      <div class="biglogo">
+        <span class="l1"><b style="color:#ff5470">J</b><b style="color:#ff9636">E</b><b style="color:#ffcf3d;text-shadow:0 1px 0 rgba(160,110,0,.3)">L</b><b style="color:#6fd84a">L</b><b style="color:#3ce0c2">Y</b><span class="sp"></span><b style="color:#4aa8ff">J</b><b style="color:#a86aff">A</b><b style="color:#ff5470">R</b><b style="color:#ff9636">S</b></span>
+        <span class="l2">COLOR SORT</span>
+      </div>
+      <div id="endtitle">SHELF CLEARED!</div>
+      <div id="endsub">7 sets sorted · perfect cascade</div>
+      <div class="hearts">
+        <svg viewBox="0 0 24 22"><path d="M12 20.2C7 16 2.4 12.2 2.4 7.7 2.4 4.6 4.8 2.3 7.8 2.3c1.7 0 3.3.9 4.2 2.2A5.1 5.1 0 0 1 16.2 2.3c3 0 5.4 2.3 5.4 5.4 0 4.5-4.6 8.3-9.6 12.5z" fill="#ff5f9e" stroke="#d13a78" stroke-width="1.2"/></svg>
+        <svg viewBox="0 0 24 22"><path d="M12 20.2C7 16 2.4 12.2 2.4 7.7 2.4 4.6 4.8 2.3 7.8 2.3c1.7 0 3.3.9 4.2 2.2A5.1 5.1 0 0 1 16.2 2.3c3 0 5.4 2.3 5.4 5.4 0 4.5-4.6 8.3-9.6 12.5z" fill="#ff5f9e" stroke="#d13a78" stroke-width="1.2"/></svg>
+        <svg viewBox="0 0 24 22"><path d="M12 20.2C7 16 2.4 12.2 2.4 7.7 2.4 4.6 4.8 2.3 7.8 2.3c1.7 0 3.3.9 4.2 2.2A5.1 5.1 0 0 1 16.2 2.3c3 0 5.4 2.3 5.4 5.4 0 4.5-4.6 8.3-9.6 12.5z" fill="#ff5f9e" stroke="#d13a78" stroke-width="1.2"/></svg>
+        <svg viewBox="0 0 24 22"><path d="M12 20.2C7 16 2.4 12.2 2.4 7.7 2.4 4.6 4.8 2.3 7.8 2.3c1.7 0 3.3.9 4.2 2.2A5.1 5.1 0 0 1 16.2 2.3c3 0 5.4 2.3 5.4 5.4 0 4.5-4.6 8.3-9.6 12.5z" fill="#ff5f9e" stroke="#d13a78" stroke-width="1.2"/></svg>
+        <svg viewBox="0 0 24 22"><defs><linearGradient id="hh" x1="0" x2="1" y1="0" y2="0"><stop offset="80%" stop-color="#ff5f9e"/><stop offset="80%" stop-color="#e8d5c4"/></linearGradient></defs><path d="M12 20.2C7 16 2.4 12.2 2.4 7.7 2.4 4.6 4.8 2.3 7.8 2.3c1.7 0 3.3.9 4.2 2.2A5.1 5.1 0 0 1 16.2 2.3c3 0 5.4 2.3 5.4 5.4 0 4.5-4.6 8.3-9.6 12.5z" fill="url(#hh)" stroke="#d13a78" stroke-width="1.2"/></svg>
+        <span class="score">4.8</span>
+      </div>
+      <div id="boxrow"></div>
+      <div id="shelfline"></div>
+      <div id="morebadge">…and 96 sweet levels ahead</div>
+      <button id="cta">PLAY LEVEL 4<span class="shine"></span></button>
+      <button id="replay">↺&nbsp;&nbsp;Sort again</button>
+      <div id="endfoot">Concept playable demo — portfolio piece by MCT. Not a real app store product.</div>
+    </div>
+  </div>
+
+  <div id="flash"></div>
+  <div id="toast"></div>
+  <div id="mute"><svg viewBox="0 0 24 24" id="muteicon"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="#5a2d20"/><path id="mwave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" stroke="#5a2d20" stroke-width="2" fill="none" stroke-linecap="round"/></svg></div>
+
+  <div id="nocv"><h1>JELLY JARS</h1><p>Your browser can't run this ad.<br>Download the game to play!</p></div>
+</div>
+
+<script>
+/* JELLY JARS — utils & constants */
+'use strict';
+
+function makeRng(seed){
+  let a = seed >>> 0;
+  return function(){
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+const U = {
+  clamp:(v,a,b)=>v<a?a:(v>b?b:v),
+  lerp:(a,b,t)=>a+(b-a)*t,
+  damp:(a,b,lambda,dt)=>U.lerp(a,b,1-Math.exp(-lambda*dt)),
+  easeOutCubic:t=>1-Math.pow(1-t,3),
+  easeInCubic:t=>t*t*t,
+  easeInOut:t=>t<0.5?2*t*t:1-Math.pow(-2*t+2,2)/2,
+  easeOutBack:t=>{const c=1.70158;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2);},
+  smoothstep:(a,b,t)=>{t=U.clamp((t-a)/(b-a),0,1);return t*t*(3-2*t);},
+};
+
+// 7 цветов желеек: R G Y B (раунды 1–2) + T O V (сюрприз из коробки)
+const JCOLORS = ['R','G','Y','B','T','O','V'];
+const PAL = {
+  R:{base:'#ff5470', hi:'#ffb3c0', dark:'#c9285a', rim:'#a01844', stamp:'heart'},
+  G:{base:'#6fd84a', hi:'#c8f5a8', dark:'#3fa32b', rim:'#2a7a1a', stamp:'clover'},
+  Y:{base:'#ffcf3d', hi:'#fff3b0', dark:'#e09a12', rim:'#a86e08', stamp:'star'},
+  B:{base:'#4aa8ff', hi:'#b8e0ff', dark:'#1f6ecc', rim:'#144e96', stamp:'drop'},
+  T:{base:'#3ce0c2', hi:'#c0fff0', dark:'#14a88c', rim:'#0a7a64', stamp:'diamond'},
+  O:{base:'#ff9636', hi:'#ffd9a8', dark:'#d96a10', rim:'#a04c08', stamp:'sun'},
+  V:{base:'#a86aff', hi:'#dcc2ff', dark:'#7a3fd9', rim:'#5326a0', stamp:'moon'},
+};
+
+const SCENE = {
+  wallTop:'#fff3da', wallBot:'#fbe3bd',
+  awningA:'#ff6d8d', awningB:'#fff6e8',
+  woodA:'#e0aa64', woodB:'#c08343', woodHi:'#f2c684', woodDark:'#9a6630',
+  counter:'#d89a55',
+  choco:'#5a2d20',
+  glass:'rgba(214,238,255,0.16)', glassEdge:'rgba(150,190,225,0.55)',
+  brass:'#d9b36a', brassHi:'#f5dfa8',
+};
+
+</script>
+<script>
+/* JELLY JARS — WebAudio: toy-box waltz in G major + squishy candy SFX (no assets)
+   Звуковая айдентика (по правилам CLAUDE.md — не как у соседей):
+   G-МАЖОР, вальс 3/4 ~150bpm, целеста/музыкальная шкатулка + мягкий бас;
+   SFX: желейные «бойнги» с вибрато, стеклянные tink, хлопки крышек, магазинный
+   колокольчик; каскад = восходящая мажорная лестница колокольчиков; фанфара «та-да!». */
+'use strict';
+
+const AUDIO = (function(){
+  let ctx=null, master=null, echo=null, muted=false, musicTimer=null, noiseBuf=null;
+  let musicState='calm';   // calm | sparkle | end
+  let lastPlop=0, plopStep=0, lastDeny=0;
+
+  const A={};
+
+  A.ensure = function(){
+    if(ctx){ if(ctx.state==='suspended') ctx.resume().catch(()=>{}); return; }
+    try{
+      const AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC) return;
+      ctx=new AC();
+      master=ctx.createGain();
+      master.gain.value=muted?0:0.5;
+      const comp=ctx.createDynamicsCompressor();
+      comp.threshold.value=-15; comp.knee.value=22; comp.ratio.value=6;
+      master.connect(comp); comp.connect(ctx.destination);
+      // короткое яркое эхо «витрины» (не пещерное)
+      echo=ctx.createGain(); echo.gain.value=0.9;
+      const dl=ctx.createDelay(0.5); dl.delayTime.value=0.185;
+      const fb=ctx.createGain(); fb.gain.value=0.22;
+      const damp=ctx.createBiquadFilter(); damp.type='lowpass'; damp.frequency.value=4200;
+      echo.connect(dl); dl.connect(damp); damp.connect(fb); fb.connect(dl);
+      const wet=ctx.createGain(); wet.gain.value=0.18;
+      damp.connect(wet); wet.connect(master);
+      const len=ctx.sampleRate*1.2;
+      noiseBuf=ctx.createBuffer(1,len,ctx.sampleRate);
+      const d=noiseBuf.getChannelData(0);
+      for(let i=0;i<len;i++) d[i]=Math.random()*2-1;
+      startMusic();
+    }catch(e){ ctx=null; }
+  };
+
+  A.toggle=function(){
+    muted=!muted;
+    if(master&&ctx) master.gain.setTargetAtTime(muted?0:0.5, ctx.currentTime, 0.02);
+    return muted;
+  };
+  A.setMusic=function(s){ musicState=s; };
+
+  function voice(o){
+    if(!ctx) return;
+    const t0=ctx.currentTime+(o.delay||0);
+    const osc=ctx.createOscillator();
+    osc.type=o.type||'sine';
+    osc.frequency.setValueAtTime(Math.max(20,o.f0),t0);
+    if(o.f1) osc.frequency.exponentialRampToValueAtTime(Math.max(20,o.f1),t0+o.dur);
+    if(o.vib){ // желейное вибрато
+      const lfo=ctx.createOscillator(), lg=ctx.createGain();
+      lfo.frequency.value=o.vibHz||9; lg.gain.value=o.vib;
+      lfo.connect(lg); lg.connect(osc.frequency);
+      lfo.start(t0); lfo.stop(t0+o.dur+0.1);
+    }
+    let node=osc;
+    if(o.lp0){
+      const f=ctx.createBiquadFilter(); f.type='lowpass';
+      f.frequency.setValueAtTime(o.lp0,t0);
+      if(o.lp1) f.frequency.exponentialRampToValueAtTime(o.lp1,t0+o.dur);
+      node.connect(f); node=f;
+    }
+    const g=ctx.createGain();
+    g.gain.setValueAtTime(0.0001,t0);
+    g.gain.exponentialRampToValueAtTime(Math.max(o.vol||0.1,0.0011),t0+(o.a||0.006));
+    g.gain.exponentialRampToValueAtTime(0.0011,t0+o.dur);
+    node.connect(g); g.connect(master);
+    if(o.echoSend){ const es=ctx.createGain(); es.gain.value=o.echoSend; g.connect(es); es.connect(echo); }
+    osc.start(t0); osc.stop(t0+o.dur+0.15);
+  }
+
+  function hiss(o){
+    if(!ctx) return;
+    const t0=ctx.currentTime+(o.delay||0);
+    const s=ctx.createBufferSource(); s.buffer=noiseBuf; s.loop=true;
+    const f=ctx.createBiquadFilter();
+    f.type=o.type||'lowpass';
+    f.frequency.setValueAtTime(o.f0||800,t0);
+    if(o.f1) f.frequency.exponentialRampToValueAtTime(Math.max(30,o.f1),t0+o.dur);
+    if(o.q) f.Q.value=o.q;
+    const g=ctx.createGain();
+    g.gain.setValueAtTime(0.0001,t0);
+    g.gain.exponentialRampToValueAtTime(Math.max(o.vol||0.1,0.0011),t0+(o.a||0.006));
+    g.gain.exponentialRampToValueAtTime(0.0011,t0+o.dur);
+    s.connect(f); f.connect(g); g.connect(master);
+    s.start(t0); s.stop(t0+o.dur+0.1);
+  }
+
+  // целеста / музыкальная шкатулка: тон + металлический партиал ×4.05
+  function bell(f,vol,delay,dur){
+    voice({f0:f,dur:dur||0.5,vol,type:'sine',a:0.003,echoSend:0.45,delay});
+    voice({f0:f*4.05,dur:(dur||0.5)*0.32,vol:vol*0.16,type:'sine',a:0.002,delay});
+  }
+
+  // G-мажорная лестница для каскада (2 октавы)
+  const SCALE=[392,440,493.88,523.25,587.33,659.26,739.99,783.99,880,987.77,1046.5,1174.66,1318.5,1567.98];
+  A.note=function(k){ bell(SCALE[Math.min(k,SCALE.length-1)], 0.11, 0, 0.42); };
+
+  // сочный «плюх» приземления, питч растёт внутри пачки
+  A.plop=function(){
+    if(!ctx) return;
+    const now=ctx.currentTime;
+    if(now-lastPlop>0.35) plopStep=0;
+    if(now-lastPlop<0.04) return;
+    lastPlop=now;
+    const f=300+plopStep*46;
+    plopStep=Math.min(plopStep+1,8);
+    voice({f0:f*1.5,f1:f*0.55,dur:0.13,vol:0.1,type:'sine',a:0.004});
+    hiss({dur:0.05,vol:0.028,type:'bandpass',f0:1800,q:1.2});
+  };
+
+  A.sfx=function(name){
+    if(!ctx) return;
+    try{
+      switch(name){
+        case 'select': // желейка подпрыгивает — boing вверх с вибрато
+          voice({f0:280,f1:520,dur:0.16,vol:0.09,type:'sine',vib:16,vibHz:11,a:0.005});
+          hiss({dur:0.04,vol:0.02,type:'highpass',f0:3000});
+          break;
+        case 'unselect':
+          voice({f0:470,f1:270,dur:0.13,vol:0.07,type:'sine',vib:12,vibHz:10});
+          break;
+        case 'deny': { // банка мотает головой «м-м!»
+          const now=ctx.currentTime;
+          if(now-lastDeny<0.25) break;
+          lastDeny=now;
+          voice({f0:150,f1:130,dur:0.09,vol:0.09,type:'sawtooth',lp0:700});
+          voice({f0:132,f1:112,dur:0.11,vol:0.09,type:'sawtooth',lp0:600,delay:0.11});
+          break; }
+        case 'seal': // сет собран: TING + щелчок крышки + триада
+          voice({f0:2093,dur:0.5,vol:0.07,type:'sine',a:0.002,echoSend:0.5});
+          voice({f0:3136,dur:0.28,vol:0.03,type:'sine',a:0.002,delay:0.01});
+          hiss({dur:0.05,vol:0.05,type:'highpass',f0:2400,delay:0.05});
+          [783.99,987.77,1174.66].forEach((f,i)=>bell(f,0.07,0.07+i*0.055,0.3));
+          break;
+        case 'sold': // проданная банка уезжает: колокольчик + монетка
+          bell(1318.5,0.06,0,0.2);
+          voice({f0:2637,dur:0.1,vol:0.035,type:'triangle',delay:0.07});
+          hiss({dur:0.12,vol:0.03,f0:1200,f1:2600,type:'bandpass',q:2,delay:0.02});
+          break;
+        case 'slideIn': // новые банки + дверной колокольчик лавки
+          hiss({dur:0.22,vol:0.05,f0:500,f1:1400,type:'bandpass',q:1});
+          voice({f0:190,f1:150,dur:0.1,vol:0.07,type:'triangle',delay:0.18});
+          bell(1318.5,0.055,0.24,0.3); bell(1567.98,0.05,0.34,0.35);
+          break;
+        case 'frost': // изморозь тает: стеклянный шиммер
+          hiss({dur:0.5,vol:0.06,type:'highpass',f0:5200,f1:2200,a:0.03});
+          [1567.98,1975.5,2637].forEach((f,i)=>bell(f,0.045,0.08+i*0.07,0.26));
+          break;
+        case 'wobble': // подарок ёрзает
+          voice({f0:120,f1:170,dur:0.14,vol:0.07,type:'sine',vib:20,vibHz:13});
+          hiss({dur:0.09,vol:0.025,f0:900,type:'bandpass',q:1});
+          break;
+        case 'hop':
+          voice({f0:220,f1:420,dur:0.18,vol:0.09,type:'sine',vib:14,vibHz:9});
+          break;
+        case 'thud':
+          voice({f0:130,f1:60,dur:0.22,vol:0.16,type:'sine',a:0.004});
+          hiss({dur:0.08,vol:0.05,f0:500});
+          break;
+        case 'drumroll':
+          for(let i=0;i<9;i++) hiss({dur:0.045,vol:0.032,f0:2600,type:'bandpass',q:1.6,delay:i*0.07});
+          break;
+        case 'popOpen': // коробка взрывается: хлопок + глиссандо-фонтан
+          voice({f0:420,f1:90,dur:0.16,vol:0.2,type:'square',lp0:1400,a:0.003});
+          hiss({dur:0.4,vol:0.14,f0:2600,f1:400,a:0.004});
+          [523.25,659.26,783.99,987.77,1174.66,1567.98].forEach((f,i)=>bell(f,0.075,0.1+i*0.05,0.3));
+          break;
+        case 'panic': // тихое «ой-ой»
+          voice({f0:392,f1:340,dur:0.16,vol:0.06,type:'triangle'});
+          voice({f0:330,f1:280,dur:0.2,vol:0.06,type:'triangle',delay:0.18});
+          break;
+        case 'hint':
+          bell(1174.66,0.08,0,0.4);
+          bell(1567.98,0.05,0.09,0.4);
+          break;
+        case 'sealBig': // тройная печать финала
+          [2093,2637,3136].forEach((f,i)=>voice({f0:f,dur:0.55,vol:0.06,type:'sine',a:0.002,delay:i*0.04,echoSend:0.5}));
+          hiss({dur:0.2,vol:0.07,type:'highpass',f0:2200});
+          break;
+        case 'fanfare': { // «ТА-ДА-да-ДАА!» мажорный, с шиммером
+          const seq=[[392,0],[587.33,0.13],[783.99,0.26],[987.77,0.39],[1174.66,0.52]];
+          seq.forEach(([f,d])=>bell(f,0.12,d,0.4));
+          [783.99,987.77,1174.66,1567.98].forEach(f=>
+            voice({f0:f,dur:1.3,vol:0.045,type:'triangle',a:0.02,delay:0.66,echoSend:0.5,lp0:3600}));
+          hiss({dur:0.5,vol:0.05,type:'highpass',f0:3400,delay:0.6,a:0.1});
+          break; }
+        case 'lose': // комичный тромбон «вa-вааа» (мягко)
+          voice({f0:311,f1:277,dur:0.4,vol:0.09,type:'sawtooth',lp0:900,lp1:500,a:0.03});
+          voice({f0:262,f1:220,dur:0.7,vol:0.09,type:'sawtooth',lp0:800,lp1:380,a:0.03,delay:0.42});
+          break;
+        case 'uiPop':
+          voice({f0:480,f1:820,dur:0.09,vol:0.09,type:'sine',a:0.003});
+          hiss({dur:0.03,vol:0.03,type:'highpass',f0:2600,delay:0.02});
+          break;
+        case 'giggle': // тап по подарку — хихиканье-пружинка
+          voice({f0:640,f1:880,dur:0.07,vol:0.05,type:'sine'});
+          voice({f0:720,f1:980,dur:0.07,vol:0.045,type:'sine',delay:0.09});
+          break;
+      }
+    }catch(e){}
+  };
+
+  // ---------------- вальс музыкальной шкатулки, 3/4, G-мажор ----------------
+  const BEAT=60/150;                    // 150 bpm
+  const CHORDS=[                        // [бас, [стаб-ноты]]
+    [98.00,[392,493.88,587.33]],        // G
+    [82.41,[329.63,392,493.88]],        // Em
+    [130.81,[329.63,392,523.25]],       // C (E G C)
+    [146.83,[293.66,369.99,440]],       // D
+    [98.00,[392,493.88,587.33]],        // G
+    [82.41,[329.63,392,493.88]],        // Em
+    [130.81,[329.63,392,523.25]],       // C
+    [146.83,[293.66,369.99,440]],       // D
+  ];
+  const MELODY=[                        // [beat, freq] на бар
+    [[0,493.88],[1,587.33],[2,783.99]],
+    [[0,659.26],[2,587.33]],
+    [[0,523.25],[1,659.26],[2,783.99]],
+    [[0,739.99],[1,880],[2,587.33]],
+    [[0,783.99],[1,987.77],[2,880]],
+    [[0,783.99],[1,659.26],[2,493.88]],
+    [[0,523.25],[1,587.33],[2,739.99]],
+    [[0,783.99]],
+  ];
+  const SPARK_ARP=[783.99,987.77,1174.66];
+
+  function startMusic(){
+    if(musicTimer) return;
+    let bar=0, nextT=ctx.currentTime+0.15;
+    musicTimer=setInterval(()=>{
+      if(!ctx||ctx.state!=='running'||muted) return;
+      while(nextT<ctx.currentTime+0.6){
+        const t0=nextT, bi=bar%8, [bass,stab]=CHORDS[bi];
+        if(musicState==='end'){
+          // финальный пад: тёплые целые аккорды
+          if(bi%2===0){
+            for(const f of stab) voice({f0:f,dur:BEAT*6,vol:0.03,type:'triangle',a:0.25,lp0:1500,delay:t0-ctx.currentTime});
+            voice({f0:bass,dur:BEAT*6,vol:0.05,type:'triangle',a:0.2,lp0:420,delay:t0-ctx.currentTime});
+          }
+        } else {
+          const dly=t0-ctx.currentTime;
+          // ООМ: круглый бас на 1-й доле
+          voice({f0:bass,dur:BEAT*1.7,vol:0.055,type:'triangle',a:0.008,lp0:340,delay:dly});
+          // па-па: стабы на 2-й и 3-й
+          for(const f of stab){
+            voice({f0:f,dur:0.16,vol:0.02,type:'triangle',a:0.004,lp0:1600,delay:dly+BEAT});
+            voice({f0:f,dur:0.16,vol:0.017,type:'triangle',a:0.004,lp0:1600,delay:dly+BEAT*2});
+          }
+          // мелодия шкатулки
+          for(const [b,f] of MELODY[bi]){
+            voice({f0:f,dur:0.5,vol:0.042,type:'sine',a:0.003,echoSend:0.4,delay:dly+BEAT*b});
+            voice({f0:f*4.05,dur:0.15,vol:0.007,type:'sine',a:0.002,delay:dly+BEAT*b});
+          }
+          if(musicState==='sparkle'){ // блёстки в твисте
+            SPARK_ARP.forEach((f,i)=>voice({f0:f,dur:0.22,vol:0.016,type:'sine',a:0.003,echoSend:0.5,delay:dly+BEAT*(1.5+i*0.5)}));
+          }
+        }
+        nextT+=BEAT*3;
+        bar++;
+      }
+    },160);
+  }
+
+  return A;
+})();
+
+</script>
+<script>
+/* JELLY JARS — canvas art: jelly sprites, glass jars, candy lids, gift box, sunny shop bg */
+'use strict';
+
+const ART = (function(){
+  const A = { sprites:{} };
+  let bgCv = null;
+  const jarCache = {}, lidCache = {}, frostCache = {}, giftCache = {};
+
+  function mk(w,h){
+    const c = document.createElement('canvas');
+    c.width=Math.max(2,Math.ceil(w)); c.height=Math.max(2,Math.ceil(h));
+    return c;
+  }
+
+  // ---------------- фигурки-штампы (доступность: цвет + символ) ----------------
+  function stampPath(x, kind, cx, cy, r){
+    x.beginPath();
+    switch(kind){
+      case 'heart':
+        x.moveTo(cx, cy+r*0.85);
+        x.bezierCurveTo(cx-r*1.15, cy+r*0.1, cx-r*0.75, cy-r*0.85, cx, cy-r*0.25);
+        x.bezierCurveTo(cx+r*0.75, cy-r*0.85, cx+r*1.15, cy+r*0.1, cx, cy+r*0.85);
+        break;
+      case 'clover':
+        for(let i=0;i<3;i++){
+          const a=-Math.PI/2+i*2.094;
+          x.moveTo(cx+Math.cos(a)*r*0.42, cy+Math.sin(a)*r*0.42);
+          x.arc(cx+Math.cos(a)*r*0.42, cy+Math.sin(a)*r*0.42, r*0.42, 0, 7);
+        }
+        break;
+      case 'star':
+        for(let i=0;i<10;i++){
+          const a=-Math.PI/2+i*Math.PI/5, rr=i%2?r*0.42:r;
+          i?x.lineTo(cx+Math.cos(a)*rr, cy+Math.sin(a)*rr):x.moveTo(cx+Math.cos(a)*rr, cy+Math.sin(a)*rr);
+        }
+        x.closePath();
+        break;
+      case 'drop':
+        x.moveTo(cx, cy-r);
+        x.bezierCurveTo(cx+r*0.85, cy+r*0.05, cx+r*0.6, cy+r*0.85, cx, cy+r*0.85);
+        x.bezierCurveTo(cx-r*0.6, cy+r*0.85, cx-r*0.85, cy+r*0.05, cx, cy-r);
+        break;
+      case 'diamond':
+        x.moveTo(cx, cy-r); x.lineTo(cx+r*0.75, cy); x.lineTo(cx, cy+r); x.lineTo(cx-r*0.75, cy);
+        x.closePath();
+        break;
+      case 'sun':
+        x.arc(cx, cy, r*0.5, 0, 7);
+        for(let i=0;i<8;i++){
+          const a=i*Math.PI/4;
+          x.moveTo(cx+Math.cos(a)*r*0.68, cy+Math.sin(a)*r*0.68);
+          x.lineTo(cx+Math.cos(a)*r*1.0, cy+Math.sin(a)*r*1.0);
+        }
+        break;
+      case 'moon':
+        x.arc(cx, cy, r*0.85, Math.PI*0.32, Math.PI*1.68);
+        x.arc(cx+r*0.5, cy, r*0.62, Math.PI*1.55, Math.PI*0.45, true);
+        x.closePath();
+        break;
+    }
+  }
+
+  // ---------------- спрайт желейки (4× oversample) ----------------
+  function jellySprite(colKey){
+    const P = PAL[colKey];
+    const R = 64, S = R*2+24;             // R = «радиус» в спрайт-пикселях
+    const c = mk(S,S), x = c.getContext('2d');
+    const cx=S/2, cy=S/2+4;
+    // капля-гамдроп: купол сверху, мягкое плоское дно
+    function body(){
+      x.beginPath();
+      x.moveTo(cx-R*0.88, cy+R*0.56);
+      x.quadraticCurveTo(cx-R*1.06, cy-R*0.18, cx-R*0.6, cy-R*0.64);
+      x.quadraticCurveTo(cx, cy-R*1.1, cx+R*0.6, cy-R*0.64);
+      x.quadraticCurveTo(cx+R*1.06, cy-R*0.18, cx+R*0.88, cy+R*0.56);
+      x.quadraticCurveTo(cx+R*0.58, cy+R*0.86, cx, cy+R*0.86);
+      x.quadraticCurveTo(cx-R*0.58, cy+R*0.86, cx-R*0.88, cy+R*0.56);
+      x.closePath();
+    }
+    body();
+    const g = x.createRadialGradient(cx-R*0.42, cy-R*0.52, R*0.1, cx, cy, R*1.15);
+    g.addColorStop(0, P.hi);
+    g.addColorStop(0.42, P.base);
+    g.addColorStop(1, P.dark);
+    x.fillStyle=g; x.fill();
+    // желейная полупрозрачная «глубина» снизу
+    body(); x.save(); x.clip();
+    const g2 = x.createLinearGradient(0, cy+R*0.1, 0, cy+R*0.9);
+    g2.addColorStop(0,'rgba(255,255,255,0)');
+    g2.addColorStop(1,'rgba(255,255,255,0.16)');
+    x.fillStyle=g2; x.fillRect(0,0,S,S);
+    // штамп
+    x.globalAlpha=0.20; x.fillStyle=P.rim;
+    stampPath(x, P.stamp, cx, cy+R*0.34, R*0.30);
+    if(P.stamp==='sun'){ x.lineWidth=R*0.09; x.strokeStyle=P.rim; x.stroke(); x.fill(); }
+    else x.fill();
+    x.restore();
+    x.globalAlpha=1;
+    // ободок
+    body();
+    x.strokeStyle='rgba(0,0,0,0.22)'; x.lineWidth=R*0.085; x.stroke();
+    // блики
+    x.fillStyle='rgba(255,255,255,0.8)';
+    x.beginPath(); x.ellipse(cx-R*0.42, cy-R*0.52, R*0.28, R*0.15, -0.55, 0, 7); x.fill();
+    x.fillStyle='rgba(255,255,255,0.45)';
+    x.beginPath(); x.arc(cx+R*0.4, cy-R*0.34, R*0.09, 0, 7); x.fill();
+    return c;
+  }
+
+  function glowSprite(size, inner, outer){
+    const S=size*4;
+    const c=mk(S,S), x=c.getContext('2d');
+    const g=x.createRadialGradient(S/2,S/2,0,S/2,S/2,S/2);
+    g.addColorStop(0,inner); g.addColorStop(1,outer);
+    x.fillStyle=g; x.fillRect(0,0,S,S);
+    return c;
+  }
+
+  function sparkleSprite(col){
+    const S=64, c=mk(S,S), x=c.getContext('2d');
+    const cx=S/2, cy=S/2, r=S*0.46;
+    x.fillStyle=col;
+    x.beginPath();
+    for(let i=0;i<8;i++){
+      const a=i*Math.PI/4, rr=i%2?r*0.22:r;
+      i?x.lineTo(cx+Math.cos(a)*rr, cy+Math.sin(a)*rr):x.moveTo(cx+Math.cos(a)*rr, cy+Math.sin(a)*rr);
+    }
+    x.closePath(); x.fill();
+    x.fillStyle='rgba(255,255,255,0.9)';
+    x.beginPath(); x.arc(cx,cy,r*0.14,0,7); x.fill();
+    return c;
+  }
+
+  A.initSprites = function(){
+    for(const k of JCOLORS) A.sprites['j'+k] = jellySprite(k);
+    A.sprites.sparkGold = sparkleSprite('#ffd76e');
+    A.sprites.sparkWhite = sparkleSprite('#ffffff');
+    A.sprites.sparkPink = sparkleSprite('#ff9ecb');
+    A.sprites.softGlow = glowSprite(32,'rgba(255,240,200,0.85)','rgba(255,240,200,0)');
+  };
+
+  // ---------------- живая мордочка ----------------
+  // mood: happy | blink | worried | dizzy | joy   look: [-1..1]
+  A.drawFace = function(x, cx, cy, r, mood, lookX, lookY){
+    const eo=r*0.30, ey=cy-r*0.06, er=r*0.115;
+    const lx=(lookX||0)*r*0.07, ly=(lookY||0)*r*0.06;
+    x.lineWidth=Math.max(1.4,r*0.075); x.lineCap='round';
+    x.strokeStyle='#4a2320'; x.fillStyle='#4a2320';
+    if(mood==='dizzy'){
+      for(const s of [-1,1]){
+        const ex=cx+s*eo, d=er*0.95;
+        x.beginPath();
+        x.moveTo(ex-d,ey-d); x.lineTo(ex+d,ey+d);
+        x.moveTo(ex+d,ey-d); x.lineTo(ex-d,ey+d);
+        x.stroke();
+      }
+      x.beginPath(); x.arc(cx, cy+r*0.32, r*0.13, 0, 7); x.stroke();
+      return;
+    }
+    if(mood==='blink'){
+      for(const s of [-1,1]){
+        x.beginPath();
+        x.moveTo(cx+s*eo-er, ey); x.quadraticCurveTo(cx+s*eo, ey+er*0.9, cx+s*eo+er, ey);
+        x.stroke();
+      }
+    } else if(mood==='joy'){
+      for(const s of [-1,1]){
+        x.beginPath();
+        x.moveTo(cx+s*eo-er*1.1, ey+er*0.5); x.quadraticCurveTo(cx+s*eo, ey-er*1.2, cx+s*eo+er*1.1, ey+er*0.5);
+        x.stroke();
+      }
+    } else {
+      // белки + зрачки
+      for(const s of [-1,1]){
+        x.save();
+        x.fillStyle='#fff';
+        x.beginPath(); x.ellipse(cx+s*eo, ey, er*1.25, er*1.45, 0, 0, 7); x.fill();
+        x.fillStyle='#4a2320';
+        x.beginPath(); x.arc(cx+s*eo+lx, ey+ly, er*(mood==='worried'?0.62:0.78), 0, 7); x.fill();
+        x.fillStyle='rgba(255,255,255,0.95)';
+        x.beginPath(); x.arc(cx+s*eo+lx-er*0.25, ey+ly-er*0.3, er*0.24, 0, 7); x.fill();
+        x.restore();
+      }
+      if(mood==='worried'){
+        // мягкие «домиком» брови: внутренние концы приподняты
+        x.strokeStyle='#4a2320';
+        for(const s of [-1,1]){
+          const inn=cx+s*eo - s*er*1.05, out=cx+s*eo + s*er*1.05;
+          x.beginPath();
+          x.moveTo(inn, ey-er*2.4);
+          x.quadraticCurveTo(cx+s*eo, ey-er*2.6, out, ey-er*1.75);
+          x.stroke();
+        }
+      }
+    }
+    // рот
+    x.strokeStyle='#4a2320';
+    x.beginPath();
+    if(mood==='worried'){
+      x.arc(cx, cy+r*0.34, r*0.10, 0, 7); x.stroke();
+    } else if(mood==='joy'){
+      x.moveTo(cx-r*0.2, cy+r*0.24);
+      x.quadraticCurveTo(cx, cy+r*0.52, cx+r*0.2, cy+r*0.24);
+      x.stroke();
+      x.fillStyle='rgba(255,120,140,0.5)';
+      x.beginPath(); x.ellipse(cx, cy+r*0.36, r*0.12, r*0.07, 0, 0, 7); x.fill();
+    } else {
+      x.moveTo(cx-r*0.16, cy+r*0.28);
+      x.quadraticCurveTo(cx, cy+r*0.42, cx+r*0.16, cy+r*0.28);
+      x.stroke();
+    }
+  };
+
+  // ---------------- стеклянная банка (кэш по размеру) ----------------
+  A.jar = function(w,h){
+    const key=(w|0)+'x'+(h|0);
+    if(jarCache[key]) return jarCache[key];
+    const pad=8, W=w+pad*2, H=h+pad*2;
+    const rx=w*0.14;
+    function bodyPath(x,inset){
+      const i=inset||0;
+      x.beginPath();
+      x.moveTo(pad+i+rx, pad+i);
+      x.lineTo(pad+w-i-rx, pad+i);
+      x.quadraticCurveTo(pad+w-i, pad+i, pad+w-i, pad+i+rx);
+      x.lineTo(pad+w-i, pad+h-i-rx);
+      x.quadraticCurveTo(pad+w-i, pad+h-i, pad+w-i-rx, pad+h-i);
+      x.lineTo(pad+i+rx, pad+h-i);
+      x.quadraticCurveTo(pad+i, pad+h-i, pad+i, pad+h-i-rx);
+      x.lineTo(pad+i, pad+i+rx);
+      x.quadraticCurveTo(pad+i, pad+i, pad+i+rx, pad+i);
+      x.closePath();
+    }
+    // задняя стенка
+    const back = mk(W,H); {
+      const x = back.getContext('2d');
+      bodyPath(x);
+      const g = x.createLinearGradient(0,pad,0,pad+h);
+      g.addColorStop(0,'rgba(222,242,255,0.30)');
+      g.addColorStop(0.5,'rgba(214,238,255,0.16)');
+      g.addColorStop(1,'rgba(190,220,245,0.30)');
+      x.fillStyle=g; x.fill();
+      // боковое затемнение
+      bodyPath(x); x.save(); x.clip();
+      const gs = x.createLinearGradient(pad,0,pad+w,0);
+      gs.addColorStop(0,'rgba(90,120,160,0.16)');
+      gs.addColorStop(0.12,'rgba(90,120,160,0)');
+      gs.addColorStop(0.88,'rgba(90,120,160,0)');
+      gs.addColorStop(1,'rgba(90,120,160,0.16)');
+      x.fillStyle=gs; x.fillRect(0,0,W,H);
+      // толстое дно
+      x.fillStyle='rgba(200,228,250,0.30)';
+      x.fillRect(pad, pad+h-h*0.07, w, h*0.07);
+      x.restore();
+      bodyPath(x);
+      x.strokeStyle=SCENE.glassEdge; x.lineWidth=2; x.stroke();
+    }
+    // передняя стенка: блики + латунное горлышко
+    const front = mk(W,H); {
+      const x = front.getContext('2d');
+      bodyPath(x); x.save(); x.clip();
+      // длинный изогнутый блик слева
+      x.strokeStyle='rgba(255,255,255,0.34)';
+      x.lineWidth=w*0.11; x.lineCap='round';
+      x.beginPath();
+      x.moveTo(pad+w*0.2, pad+h*0.16);
+      x.quadraticCurveTo(pad+w*0.1, pad+h*0.45, pad+w*0.2, pad+h*0.8);
+      x.stroke();
+      // короткий справа
+      x.strokeStyle='rgba(255,255,255,0.18)';
+      x.lineWidth=w*0.055;
+      x.beginPath();
+      x.moveTo(pad+w*0.8, pad+h*0.2);
+      x.quadraticCurveTo(pad+w*0.86, pad+h*0.34, pad+w*0.8, pad+h*0.48);
+      x.stroke();
+      // сияние дна
+      x.fillStyle='rgba(255,255,255,0.12)';
+      x.beginPath(); x.ellipse(pad+w/2, pad+h*0.94, w*0.34, h*0.03, 0, 0, 7); x.fill();
+      x.restore();
+      // латунное кольцо-горлышко
+      const bh=h*0.055;
+      const gb = x.createLinearGradient(0,pad-bh*0.4,0,pad+bh);
+      gb.addColorStop(0,SCENE.brassHi);
+      gb.addColorStop(0.55,SCENE.brass);
+      gb.addColorStop(1,'#a8823e');
+      x.fillStyle=gb;
+      const bw=w*1.045, bx=pad+w/2-bw/2;
+      x.beginPath();
+      if(x.roundRect) x.roundRect(bx, pad-bh*0.35, bw, bh, bh*0.4); else x.rect(bx, pad-bh*0.35, bw, bh);
+      x.fill();
+      x.strokeStyle='rgba(120,85,30,0.55)'; x.lineWidth=1.3; x.stroke();
+      x.fillStyle='rgba(255,255,255,0.5)';
+      x.fillRect(bx+bw*0.08, pad-bh*0.14, bw*0.84, bh*0.16);
+    }
+    jarCache[key]={back,front,pad};
+    return jarCache[key];
+  };
+
+  // ---------------- крышка-леденец ----------------
+  // Возвращает {cv, base}: base = расстояние от верха канваса до НИЗА обода —
+  // игра сажает этот низ на горлышко. Запас сверху, вишенка целиком в кадре.
+  A.lid = function(w){
+    const key=w|0;
+    if(lidCache[key]) return lidCache[key];
+    const kr=w*0.125;                 // вишенка
+    const dh=w*0.295;                 // высота купола
+    const bw=w*1.24, bh=w*0.215;      // обод: высокий — накрывает латунное кольцо банки
+    const pad=Math.ceil(w*0.07);
+    const W=Math.ceil(bw+pad*2);
+    const ccy=pad+kr;                 // центр вишенки
+    const domeTop=ccy+kr*0.62;        // купол начинается под вишенкой
+    const domeBase=domeTop+dh;
+    const H=Math.ceil(domeBase+bh+3);
+    const c=mk(W,H), x=c.getContext('2d');
+    const cx=W/2, domeW=w*1.10;
+    function domePath(){
+      x.beginPath();
+      x.moveTo(cx-domeW/2, domeBase+1);
+      x.quadraticCurveTo(cx-domeW/2, domeTop, cx, domeTop);
+      x.quadraticCurveTo(cx+domeW/2, domeTop, cx+domeW/2, domeBase+1);
+      x.closePath();
+    }
+    // купол в карамельную полоску
+    x.save();
+    domePath(); x.clip();
+    x.fillStyle='#fff2f7'; x.fillRect(0,0,W,H);
+    x.fillStyle='#ff77b8';
+    const n=7;
+    for(let i=0;i<n;i++){
+      const t0=i/n, t1=(i+0.5)/n;
+      x.beginPath();
+      x.moveTo(cx, domeTop);
+      x.lineTo(cx-domeW/2+domeW*t0, domeBase+2);
+      x.lineTo(cx-domeW/2+domeW*t1, domeBase+2);
+      x.closePath(); x.fill();
+    }
+    const gsh = x.createLinearGradient(cx-domeW/2,0,cx+domeW/2,0);
+    gsh.addColorStop(0,'rgba(150,60,100,0.30)');
+    gsh.addColorStop(0.3,'rgba(255,255,255,0.25)');
+    gsh.addColorStop(0.55,'rgba(255,255,255,0)');
+    gsh.addColorStop(1,'rgba(150,60,100,0.32)');
+    x.fillStyle=gsh; x.fillRect(0,0,W,H);
+    x.restore();
+    x.strokeStyle='rgba(200,90,140,0.4)'; x.lineWidth=1.4;
+    domePath(); x.stroke();
+    // вишенка — целиком, с бликом
+    const gk = x.createRadialGradient(cx-kr*0.35, ccy-kr*0.35, kr*0.12, cx, ccy+kr*0.1, kr*1.35);
+    gk.addColorStop(0,'#ffa8ba'); gk.addColorStop(0.55,'#ff4d6e'); gk.addColorStop(1,'#c9285a');
+    x.fillStyle=gk;
+    x.beginPath(); x.arc(cx, ccy, kr, 0, 7); x.fill();
+    x.strokeStyle='rgba(160,25,70,0.45)'; x.lineWidth=1.2; x.stroke();
+    x.fillStyle='rgba(255,255,255,0.9)';
+    x.beginPath(); x.ellipse(cx-kr*0.34, ccy-kr*0.38, kr*0.30, kr*0.20, -0.6, 0, 7); x.fill();
+    // обод: латунь с фактурой, плотная посадка
+    const by=domeBase-1;
+    const gb = x.createLinearGradient(0,by,0,by+bh);
+    gb.addColorStop(0,SCENE.brassHi); gb.addColorStop(0.45,SCENE.brass); gb.addColorStop(1,'#9a7634');
+    x.fillStyle=gb;
+    x.beginPath();
+    if(x.roundRect) x.roundRect(cx-bw/2, by, bw, bh, w*0.05); else x.rect(cx-bw/2, by, bw, bh);
+    x.fill();
+    x.strokeStyle='rgba(120,85,30,0.55)'; x.lineWidth=1.3; x.stroke();
+    // верхний блик + нижняя контактная кромка (крышка «закушена»)
+    x.fillStyle='rgba(255,255,255,0.55)';
+    x.fillRect(cx-bw/2+bw*0.06, by+bh*0.10, bw*0.88, bh*0.13);
+    x.fillStyle='rgba(110,55,15,0.35)';
+    x.fillRect(cx-bw/2+bw*0.03, by+bh-2.2, bw*0.94, 2.2);
+    lidCache[key]={cv:c, base:by+bh};
+    return lidCache[key];
+  };
+
+  // ---------------- изморозь + бирка «?» ----------------
+  A.frost = function(w,h){
+    const key=(w|0)+'x'+(h|0);
+    if(frostCache[key]) return frostCache[key];
+    const pad=8, c=mk(w+pad*2,h+pad*2), x=c.getContext('2d');
+    const rng=makeRng(9012);
+    const rx=w*0.14;
+    x.beginPath();
+    if(x.roundRect) x.roundRect(pad,pad,w,h,rx); else x.rect(pad,pad,w,h);
+    x.save(); x.clip();
+    const g=x.createLinearGradient(0,pad,0,pad+h);
+    g.addColorStop(0,'rgba(236,246,255,0.88)');
+    g.addColorStop(0.5,'rgba(222,238,252,0.80)');
+    g.addColorStop(1,'rgba(210,230,250,0.88)');
+    x.fillStyle=g; x.fillRect(0,0,c.width,c.height);
+    // морозные пятнышки
+    for(let i=0;i<90;i++){
+      x.fillStyle='rgba(255,255,255,'+(0.12+rng()*0.3)+')';
+      x.beginPath();
+      x.arc(pad+rng()*w, pad+rng()*h, 1+rng()*3.2, 0, 7);
+      x.fill();
+    }
+    // ледяные царапинки
+    x.strokeStyle='rgba(255,255,255,0.5)'; x.lineWidth=1.1;
+    for(let i=0;i<7;i++){
+      const sx=pad+rng()*w, sy=pad+rng()*h, a=rng()*6.28, l=8+rng()*16;
+      x.beginPath();
+      x.moveTo(sx,sy); x.lineTo(sx+Math.cos(a)*l, sy+Math.sin(a)*l);
+      x.stroke();
+    }
+    x.restore();
+    x.strokeStyle='rgba(190,215,240,0.9)'; x.lineWidth=2;
+    x.beginPath();
+    if(x.roundRect) x.roundRect(pad,pad,w,h,rx); else x.rect(pad,pad,w,h);
+    x.stroke();
+    // бумажная бирка «?» на верёвочке
+    const tw=w*0.5, th=tw*0.72, tx=pad+w*0.5, ty=pad+h*0.34;
+    x.save();
+    x.translate(tx,ty); x.rotate(-0.12);
+    x.strokeStyle='rgba(120,90,60,0.7)'; x.lineWidth=1.6;
+    x.beginPath(); x.moveTo(0,-th*0.75); x.quadraticCurveTo(tw*0.1,-th*0.55,0,-th*0.4); x.stroke();
+    x.fillStyle='#fff8ea';
+    x.beginPath();
+    if(x.roundRect) x.roundRect(-tw/2,-th*0.4,tw,th,5); else x.rect(-tw/2,-th*0.4,tw,th);
+    x.fill();
+    x.strokeStyle='rgba(150,110,70,0.45)'; x.lineWidth=1.4; x.stroke();
+    x.fillStyle='#5a2d20';
+    x.font='900 '+(th*0.62)+'px Verdana,sans-serif';
+    x.textAlign='center'; x.textBaseline='middle';
+    x.fillText('?', 0, th*0.13);
+    x.restore();
+    frostCache[key]=c;
+    return c;
+  };
+
+  // ---------------- подарочная коробка ----------------
+  A.gift = function(w,h){
+    const key=(w|0)+'x'+(h|0);
+    if(giftCache[key]) return giftCache[key];
+    const rng=makeRng(777);
+    // корпус
+    const body = mk(w+16,h+16); {
+      const x=body.getContext('2d'), pad=8;
+      const g=x.createLinearGradient(0,pad,0,pad+h);
+      g.addColorStop(0,'#ff8ac2'); g.addColorStop(0.55,'#ff5fa2'); g.addColorStop(1,'#e83a86');
+      x.fillStyle=g;
+      x.beginPath();
+      if(x.roundRect) x.roundRect(pad,pad,w,h,w*0.07); else x.rect(pad,pad,w,h);
+      x.fill();
+      x.save(); x.clip();
+      // горошек
+      x.fillStyle='rgba(255,255,255,0.5)';
+      for(let i=0;i<26;i++){
+        x.beginPath();
+        x.arc(pad+rng()*w, pad+rng()*h, w*0.035+rng()*w*0.02, 0, 7);
+        x.fill();
+      }
+      // вертикальная лента
+      x.fillStyle='rgba(255,255,255,0.85)';
+      x.fillRect(pad+w/2-w*0.085, pad, w*0.17, h);
+      x.fillStyle='rgba(255,190,220,0.9)';
+      x.fillRect(pad+w/2-w*0.03, pad, w*0.06, h);
+      // нижняя тень
+      const gsh=x.createLinearGradient(0,pad+h*0.7,0,pad+h);
+      gsh.addColorStop(0,'rgba(120,20,70,0)');
+      gsh.addColorStop(1,'rgba(120,20,70,0.22)');
+      x.fillStyle=gsh; x.fillRect(pad,pad,w,h);
+      x.restore();
+      x.strokeStyle='rgba(160,30,90,0.6)'; x.lineWidth=2;
+      x.beginPath();
+      if(x.roundRect) x.roundRect(pad,pad,w,h,w*0.07); else x.rect(pad,pad,w,h);
+      x.stroke();
+    }
+    // крышка с бантом
+    const lidH=h*0.30, lid = mk(w*1.18+16, lidH+w*0.30+16); {
+      const x=lid.getContext('2d'), pad=8;
+      const lw=w*1.18, top=pad+w*0.30;
+      const g=x.createLinearGradient(0,top,0,top+lidH);
+      g.addColorStop(0,'#ff9fce'); g.addColorStop(0.6,'#ff6aab'); g.addColorStop(1,'#e8458c');
+      x.fillStyle=g;
+      x.beginPath();
+      if(x.roundRect) x.roundRect(pad,top,lw,lidH,w*0.05); else x.rect(pad,top,lw,lidH);
+      x.fill();
+      x.save(); x.clip();
+      x.fillStyle='rgba(255,255,255,0.5)';
+      for(let i=0;i<10;i++){
+        x.beginPath(); x.arc(pad+rng()*lw, top+rng()*lidH, w*0.03+rng()*w*0.018, 0, 7); x.fill();
+      }
+      x.fillStyle='rgba(255,255,255,0.85)';
+      x.fillRect(pad+lw/2-w*0.085, top, w*0.17, lidH);
+      x.restore();
+      x.strokeStyle='rgba(160,30,90,0.6)'; x.lineWidth=2;
+      x.beginPath();
+      if(x.roundRect) x.roundRect(pad,top,lw,lidH,w*0.05); else x.rect(pad,top,lw,lidH);
+      x.stroke();
+      // бант: две петли + узел + хвостики
+      const bx=pad+lw/2, by=top+2;
+      x.fillStyle='#fff'; x.strokeStyle='rgba(200,80,140,0.8)'; x.lineWidth=2;
+      for(const s of [-1,1]){
+        x.beginPath();
+        x.moveTo(bx, by);
+        x.bezierCurveTo(bx+s*w*0.30, by-w*0.30, bx+s*w*0.34, by-w*0.02, bx, by+w*0.02);
+        x.closePath();
+        x.fill(); x.stroke();
+      }
+      for(const s of [-1,1]){
+        x.beginPath();
+        x.moveTo(bx, by+w*0.01);
+        x.quadraticCurveTo(bx+s*w*0.10, by+w*0.14, bx+s*w*0.055, by+w*0.20);
+        x.lineTo(bx+s*w*0.14, by+w*0.185);
+        x.quadraticCurveTo(bx+s*w*0.16, by+w*0.1, bx, by+w*0.01);
+        x.closePath(); x.fill(); x.stroke();
+      }
+      x.fillStyle='#ffe0ef';
+      x.beginPath(); x.arc(bx, by, w*0.055, 0, 7); x.fill();
+      x.strokeStyle='rgba(200,80,140,0.8)'; x.stroke();
+    }
+    giftCache[key]={body,lid};
+    return giftCache[key];
+  };
+
+  // ---------------- золотой значок на запечатанной банке ----------------
+  A.drawBadge = function(x, cx, cy, r, t){
+    const wob=Math.sin(t*2.2)*0.06;
+    x.save();
+    x.translate(cx,cy); x.rotate(-0.16+wob);
+    const g=x.createRadialGradient(-r*0.3,-r*0.35,r*0.1,0,0,r*1.15);
+    g.addColorStop(0,'#ffe9a8'); g.addColorStop(0.55,'#ffcf3d'); g.addColorStop(1,'#e8a112');
+    x.fillStyle=g;
+    x.beginPath(); x.arc(0,0,r,0,7); x.fill();
+    x.strokeStyle='#fff'; x.lineWidth=r*0.16; x.stroke();
+    x.strokeStyle='rgba(160,110,10,0.4)'; x.lineWidth=r*0.05;
+    x.beginPath(); x.arc(0,0,r*0.78,0,7); x.stroke();
+    x.fillStyle='#a8720a';
+    stampPath(x,'star',0,r*0.02,r*0.5);
+    x.fill();
+    x.restore();
+  };
+
+  // ---------------- фон лавки (пререндер на resize/relayout) ----------------
+  // layout: {shelves:[{y,x1,x2}], gift:{x,y,w}|null, counterY}
+  A.renderBg = function(w, h, dpr, layout){
+    bgCv = mk(Math.ceil(w*dpr), Math.ceil(h*dpr));
+    const x = bgCv.getContext('2d');
+    x.scale(dpr,dpr);
+    const rng = makeRng(20260726);
+    // стена: тёплый крем + солнечная заливка
+    const g = x.createLinearGradient(0,0,0,h);
+    g.addColorStop(0, SCENE.wallTop);
+    g.addColorStop(1, SCENE.wallBot);
+    x.fillStyle=g; x.fillRect(0,0,w,h);
+    const sun = x.createRadialGradient(w*0.82, -h*0.05, 10, w*0.82, -h*0.05, h*0.85);
+    sun.addColorStop(0,'rgba(255,225,150,0.5)');
+    sun.addColorStop(1,'rgba(255,225,150,0)');
+    x.fillStyle=sun; x.fillRect(0,0,w,h);
+    // редкий горошек на обоях
+    x.fillStyle='rgba(220,160,90,0.08)';
+    for(let yy=h*0.14; yy<h*0.86; yy+=74){
+      for(let xx=((yy/74)|0)%2?46:8; xx<w; xx+=92){
+        x.beginPath(); x.arc(xx+rng()*10, yy+rng()*10, 5, 0, 7); x.fill();
+      }
+    }
+    // маркиза в полоску со скаллопами
+    const aw=h*0.085;
+    x.fillStyle=SCENE.awningB;
+    x.fillRect(0,0,w,aw);
+    const stripeW=Math.max(38,w/12);
+    x.fillStyle=SCENE.awningA;
+    for(let sx=0; sx<w+stripeW; sx+=stripeW*2){
+      x.fillRect(sx,0,stripeW,aw);
+    }
+    // скаллопы
+    for(let sx=0; sx<w+stripeW; sx+=stripeW){
+      const isA=((sx/stripeW)|0)%2===0;
+      x.fillStyle=isA?SCENE.awningA:SCENE.awningB;
+      x.beginPath();
+      x.arc(sx+stripeW/2, aw, stripeW/2, 0, Math.PI);
+      x.fill();
+    }
+    // тень от маркизы
+    const gsh=x.createLinearGradient(0,aw+stripeW*0.5,0,aw+stripeW*0.5+26);
+    gsh.addColorStop(0,'rgba(180,110,60,0.16)');
+    gsh.addColorStop(1,'rgba(180,110,60,0)');
+    x.fillStyle=gsh; x.fillRect(0,aw+stripeW*0.5-stripeW*0.5,w,stripeW*0.5+26);
+    // дальняя полка-витрина с мягкими силуэтами сластей
+    const bsY=h*0.185;
+    x.fillStyle='rgba(190,130,70,0.13)';
+    x.fillRect(0,bsY,w,7);
+    for(let i=0,bx2=14+rng()*30; bx2<w-30; i++){
+      const bw2=26+rng()*34, bh2=22+rng()*30;
+      x.fillStyle='rgba(170,110,70,'+(0.07+rng()*0.05)+')';
+      x.beginPath();
+      if(x.roundRect) x.roundRect(bx2, bsY-bh2, bw2, bh2, 6); else x.rect(bx2, bsY-bh2, bw2, bh2);
+      x.fill();
+      x.beginPath(); x.ellipse(bx2+bw2/2, bsY-bh2, bw2*0.32, 4, 0, Math.PI, 0); x.fill();
+      bx2+=bw2+14+rng()*26;
+    }
+    // прилавок снизу
+    const cy=layout&&layout.counterY?layout.counterY:h*0.88;
+    const gc=x.createLinearGradient(0,cy,0,h);
+    gc.addColorStop(0,SCENE.woodHi);
+    gc.addColorStop(0.12,SCENE.counter);
+    gc.addColorStop(1,'#b0773a');
+    x.fillStyle=gc; x.fillRect(0,cy,w,h-cy);
+    x.fillStyle='rgba(255,240,210,0.5)';
+    x.fillRect(0,cy,w,3.5);
+    x.fillStyle='rgba(120,70,30,0.22)';
+    for(let i=0;i<6;i++){
+      const ly=cy+10+rng()*(h-cy-14);
+      x.fillRect(rng()*w*0.7, ly, w*0.2+rng()*w*0.25, 1.4);
+    }
+    // силуэты на прилавке: колба с леденцами + купол торта
+    x.fillStyle='rgba(150,90,50,0.13)';
+    x.beginPath(); x.ellipse(w*0.12, cy, w*0.075, w*0.1, 0, Math.PI, 0); x.fill();
+    x.fillRect(w*0.105, cy-w*0.135, w*0.03, w*0.04);
+    x.beginPath(); x.ellipse(w*0.88, cy, w*0.1, w*0.075, 0, Math.PI, 0); x.fill();
+    // полки
+    if(layout) for(const sh of layout.shelves){
+      drawShelf(x, sh.x1, sh.x2, sh.y, h);
+    }
+    // пьедестал подарка
+    if(layout && layout.gift){
+      const gx=layout.gift.x, gy=layout.gift.y, gw=layout.gift.w*1.5;
+      drawShelf(x, gx-gw/2, gx+gw/2, gy, h, true);
+    }
+    // мягкая виньетка
+    const vg=x.createRadialGradient(w/2,h*0.45,Math.min(w,h)*0.45,w/2,h*0.5,Math.max(w,h)*0.8);
+    vg.addColorStop(0,'rgba(150,80,40,0)');
+    vg.addColorStop(1,'rgba(150,80,40,0.10)');
+    x.fillStyle=vg; x.fillRect(0,0,w,h);
+    A.bg = bgCv;
+  };
+
+  function drawShelf(x, x1, x2, y, h, small){
+    const th=small?10:14, lip=small?3:4;
+    // тень под полкой
+    const gsh=x.createLinearGradient(0,y+th,0,y+th+18);
+    gsh.addColorStop(0,'rgba(140,80,40,0.20)');
+    gsh.addColorStop(1,'rgba(140,80,40,0)');
+    x.fillStyle=gsh; x.fillRect(x1-6,y+th,x2-x1+12,18);
+    // доска
+    const g=x.createLinearGradient(0,y,0,y+th);
+    g.addColorStop(0,SCENE.woodHi);
+    g.addColorStop(0.35,SCENE.woodA);
+    g.addColorStop(1,SCENE.woodB);
+    x.fillStyle=g;
+    x.beginPath();
+    if(x.roundRect) x.roundRect(x1-6,y,x2-x1+12,th,4); else x.rect(x1-6,y,x2-x1+12,th);
+    x.fill();
+    x.fillStyle='rgba(255,245,220,0.55)';
+    x.fillRect(x1-6,y,x2-x1+12,lip*0.6);
+    x.fillStyle='rgba(120,70,30,0.35)';
+    x.fillRect(x1-6,y+th-1.6,x2-x1+12,1.6);
+    // кронштейны
+    x.fillStyle='rgba(154,102,48,0.9)';
+    for(const bx of [x1+(x2-x1)*0.16, x2-(x2-x1)*0.16]){
+      x.beginPath();
+      x.moveTo(bx-7,y+th); x.lineTo(bx+7,y+th); x.lineTo(bx, y+th+(small?10:15));
+      x.closePath(); x.fill();
+    }
+  }
+
+  // ---------------- живая гирлянда-флажки ----------------
+  A.drawBunting = function(x, w, y0, t){
+    const cols=['#ff5470','#ffcf3d','#4aa8ff','#6fd84a','#a86aff','#ff9636'];
+    for(let s=0;s<2;s++){
+      const xa=s? w*0.52 : -w*0.02, xb=s? w*1.02 : w*0.48;
+      const ya=y0+(s?4:0), yb=y0+(s?0:4), sag=26+s*6;
+      x.strokeStyle='rgba(120,70,40,0.5)'; x.lineWidth=1.6;
+      x.beginPath(); x.moveTo(xa,ya);
+      x.quadraticCurveTo((xa+xb)/2, ya+sag*2, xb, yb);
+      x.stroke();
+      const n=6;
+      for(let i=1;i<=n;i++){
+        const tt=i/(n+1);
+        const fx=U.lerp(xa,xb,tt)+ (1-2*tt)*0;
+        const fy=U.lerp(ya,yb,tt)+Math.sin(Math.PI*tt)*sag;
+        const sway=Math.sin(t*1.5+i*1.7+s*3)*0.09;
+        x.save();
+        x.translate(fx,fy); x.rotate(sway);
+        x.fillStyle=cols[(i+s*3)%cols.length];
+        x.beginPath();
+        x.moveTo(-9,0); x.lineTo(9,0); x.lineTo(0,17);
+        x.closePath(); x.fill();
+        x.fillStyle='rgba(255,255,255,0.35)';
+        x.beginPath(); x.moveTo(-9,0); x.lineTo(9,0); x.lineTo(6.5,2.6); x.lineTo(-6.5,2.6);
+        x.closePath(); x.fill();
+        x.restore();
+      }
+    }
+  };
+
+  // ---------------- сахарные пылинки в луче света ----------------
+  const motes=[];
+  A.initMotes = function(w,h){
+    motes.length=0;
+    const rng=makeRng(515);
+    for(let i=0;i<9;i++){
+      motes.push({x:rng()*w, y:h*0.2+rng()*h*0.55, r:2+rng()*3, ph:rng()*6.28, sp:0.12+rng()*0.2});
+    }
+  };
+  A.drawMotes = function(x, w, h, t){
+    for(const m of motes){
+      const mx=m.x+Math.sin(t*m.sp+m.ph)*26;
+      const my=m.y+Math.sin(t*m.sp*0.7+m.ph*2)*17;
+      const a=0.10+0.10*Math.sin(t*0.9+m.ph*3);
+      x.globalAlpha=Math.max(0.03,a);
+      const s=m.r*3;
+      x.drawImage(A.sprites.sparkWhite, mx-s, my-s, s*2, s*2);
+    }
+    x.globalAlpha=1;
+  };
+
+  return A;
+})();
+
+</script>
+<script>
+/* JELLY JARS — sort model + BFS-решатель (валидатор «тупик невозможен» и мозг каскада) */
+'use strict';
+
+const BOARD = (function(){
+  const B = {};
+
+  // jar: {id, cap, slots:['R','G',...] снизу вверх, sealed, gone, frosted, locked}
+  B.mkJar = function(id, slots, opts){
+    return Object.assign({id, cap:4, slots:slots.slice(), sealed:false, gone:false, frosted:false, locked:false}, opts||{});
+  };
+
+  B.active = jars => jars.filter(j=>!j.gone && !j.sealed && !j.locked);
+
+  B.topRun = function(jar){
+    const s=jar.slots;
+    if(!s.length) return null;
+    const color=s[s.length-1];
+    let n=1;
+    for(let i=s.length-2;i>=0 && s[i]===color;i--) n++;
+    return {color, n};
+  };
+
+  B.isComplete = jar => jar.slots.length===jar.cap && jar.slots.every(c=>c===jar.slots[0]);
+
+  B.canPour = function(src,dst){
+    if(src===dst || src.sealed||src.gone||src.locked || dst.sealed||dst.gone||dst.locked) return false;
+    const run=B.topRun(src);
+    if(!run) return false;
+    const space=dst.cap-dst.slots.length;
+    if(space<=0) return false;
+    if(dst.slots.length && dst.slots[dst.slots.length-1]!==run.color) return false;
+    return true;
+  };
+
+  // переливает верхнюю группу (сколько влезет); возвращает {color,n}
+  B.pour = function(src,dst){
+    const run=B.topRun(src);
+    const space=dst.cap-dst.slots.length;
+    const n=Math.min(run.n, space);
+    for(let i=0;i<n;i++) dst.slots.push(src.slots.pop());
+    return {color:run.color, n};
+  };
+
+  // ---------------- решатель ----------------
+  function enc(state){ return state.map(s=>s.join('')).join('|'); }
+  function isWin(state){
+    for(const s of state){
+      if(s.length===0) continue;
+      if(s.length!==4) return false;
+      for(let i=1;i<s.length;i++) if(s[i]!==s[0]) return false;
+    }
+    return true;
+  }
+  function topRunArr(s){
+    if(!s.length) return null;
+    const c=s[s.length-1];
+    let n=1;
+    for(let i=s.length-2;i>=0 && s[i]===c;i--) n++;
+    return {c,n};
+  }
+  function uniform(s){
+    for(let i=1;i<s.length;i++) if(s[i]!==s[0]) return false;
+    return true;
+  }
+
+  // BFS кратчайшего решения по активным банкам; вернёт [[srcId,dstId],...] или null
+  B.solve = function(jars, capStates){
+    const act=B.active(jars);
+    const ids=act.map(j=>j.id);
+    const start=act.map(j=>j.slots.slice());
+    if(isWin(start)) return [];
+    const seen=new Set([enc(start)]);
+    let frontier=[{s:start, path:[]}];
+    const CAP=capStates||30000;
+    let visited=1;
+    for(let depth=0; depth<26 && frontier.length; depth++){
+      const next=[];
+      for(const node of frontier){
+        const st=node.s;
+        for(let i=0;i<st.length;i++){
+          const run=topRunArr(st[i]);
+          if(!run) continue;
+          if(st[i].length===4 && uniform(st[i])) continue;         // готовую не трогаем
+          for(let k=0;k<st.length;k++){
+            if(k===i) continue;
+            const space=4-st[k].length;
+            if(space<=0) continue;
+            if(st[k].length && st[k][st[k].length-1]!==run.c) continue;
+            if(!st[k].length && uniform(st[i])) continue;          // моно-стопку в пустую — бессмысленно
+            const ns=st.map(s=>s.slice());
+            const n=Math.min(run.n, space);
+            for(let m=0;m<n;m++) ns[k].push(ns[i].pop());
+            const key=enc(ns);
+            if(seen.has(key)) continue;
+            seen.add(key);
+            visited++;
+            const path=node.path.concat([[ids[i],ids[k]]]);
+            if(isWin(ns)) return path;
+            if(visited<CAP) next.push({s:ns, path});
+          }
+        }
+      }
+      frontier=next;
+    }
+    return null;
+  };
+
+  B.solvable = jars => B.solve(jars)!==null;
+  B.hint = function(jars){
+    const sol=B.solve(jars);
+    return sol && sol.length ? sol[0] : null;
+  };
+
+  return B;
+})();
+
+</script>
+<script>
+/* JELLY JARS — canvas FX: star sparkles, sugar dust, heart confetti, ribbons, frost shards */
+'use strict';
+
+const FX = (function(){
+  const F = {};
+  const pool = [];
+  let rng = Math.random;
+
+  F.init = function(r){ rng = r; pool.length = 0; };
+
+  function add(o){ if(pool.length<380) pool.push(o); }
+
+  // звёздочки-искры (золото/белый/розовый)
+  F.sparkle = function(x,y,n,kind){
+    for(let i=0;i<n;i++){
+      const a=rng()*6.28, sp=40+rng()*160;
+      add({kind:'sparkle',x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-70,life:0,max:0.4+rng()*0.4,
+        size:5+rng()*8, rot:rng()*6.28, vr:(rng()-0.5)*8, spr:kind||'sparkGold'});
+    }
+  };
+  // сахарная пыль при приземлении
+  F.sugar = function(x,y,n){
+    for(let i=0;i<n;i++){
+      const a=Math.PI+rng()*Math.PI;                       // веером вверх/в стороны
+      const sp=30+rng()*90;
+      add({kind:'sugar',x:x+(rng()-0.5)*14,y,vx:Math.cos(a)*sp*0.7,vy:-Math.abs(Math.sin(a))*sp*0.5-20,
+        life:0,max:0.3+rng()*0.3,size:1.6+rng()*2.4});
+    }
+  };
+  F.ring = function(x,y,r,color){
+    add({kind:'ring',x,y,life:0,max:0.5,size:r,color:color||'#ffd76e'});
+  };
+  F.ripple = function(x,y){
+    add({kind:'ring',x,y,life:0,max:0.4,size:10,color:'rgba(150,90,50,0.8)'});
+  };
+  // ленточки подарка
+  F.ribbons = function(x,y,n){
+    for(let i=0;i<n;i++){
+      const a=-Math.PI/2+(rng()-0.5)*2.2, sp=180+rng()*260;
+      add({kind:'ribbon',x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:0,max:1+rng()*0.7,
+        size:8+rng()*9, rot:rng()*6.28, vr:(rng()-0.5)*14,
+        color:['#ff77b8','#fff','#ffd76e'][(rng()*3)|0]});
+    }
+  };
+  // осколки изморози
+  F.shards = function(x,y,w,h,n){
+    for(let i=0;i<n;i++){
+      add({kind:'shard',x:x+(rng()-0.5)*w,y:y+(rng()-0.5)*h,
+        vx:(rng()-0.5)*160,vy:-60-rng()*120,life:0,max:0.5+rng()*0.35,
+        size:5+rng()*8, rot:rng()*6.28, vr:(rng()-0.5)*10});
+    }
+  };
+  // конфетти: сердечки + кружки + прямоугольнички
+  F.confetti = function(n, w){
+    const cols=['#ff5470','#ffcf3d','#4aa8ff','#6fd84a','#a86aff','#ff9636','#3ce0c2','#ff9ecb'];
+    for(let i=0;i<n;i++){
+      add({kind:'conf',x:rng()*(w||720), y:-30-rng()*200, vx:(rng()-0.5)*60, vy:110+rng()*150,
+        life:0,max:2.4+rng()*1.3,size:6+rng()*7, rot:rng()*6.28, vr:(rng()-0.5)*9,
+        color:cols[(rng()*cols.length)|0], shape:(rng()*3)|0});
+    }
+  };
+
+  F.update = function(dt){
+    for(let i=pool.length-1;i>=0;i--){
+      const p = pool[i];
+      p.life += dt;
+      if(p.life>=p.max){ pool.splice(i,1); continue; }
+      if(p.kind==='conf'){
+        p.vy += 40*dt;
+        p.vx += Math.sin(p.life*6+p.size)*46*dt;
+        p.rot += p.vr*dt;
+      } else if(p.kind==='sparkle'){
+        p.vy += 240*dt; p.rot += p.vr*dt;
+      } else if(p.kind==='sugar'){
+        p.vy += 500*dt;
+      } else if(p.kind==='ribbon'){
+        p.vy += 340*dt; p.vx*=0.99; p.rot += p.vr*dt;
+      } else if(p.kind==='shard'){
+        p.vy += 620*dt; p.rot += p.vr*dt;
+      }
+      p.x += (p.vx||0)*dt;
+      p.y += (p.vy||0)*dt;
+    }
+  };
+
+  F.draw = function(x){
+    for(const p of pool){
+      const t = p.life/p.max;
+      if(p.kind==='sparkle'){
+        x.save();
+        x.translate(p.x,p.y); x.rotate(p.rot);
+        x.globalAlpha=(1-t);
+        const s=p.size*(1-t*0.4);
+        x.drawImage(ART.sprites[p.spr], -s, -s, s*2, s*2);
+        x.restore();
+        x.globalAlpha=1;
+      } else if(p.kind==='sugar'){
+        x.globalAlpha=0.75*(1-t);
+        x.fillStyle='#fff';
+        x.beginPath(); x.arc(p.x,p.y,p.size*(1-t*0.3),0,7); x.fill();
+        x.globalAlpha=1;
+      } else if(p.kind==='ring'){
+        x.globalAlpha=(1-t);
+        x.strokeStyle=p.color;
+        x.lineWidth=3.5*(1-t)+1;
+        x.beginPath();
+        x.arc(p.x,p.y,p.size*(0.3+U.easeOutCubic(t)*1.7),0,7);
+        x.stroke();
+        x.globalAlpha=1;
+      } else if(p.kind==='ribbon'){
+        x.save();
+        x.translate(p.x,p.y); x.rotate(p.rot);
+        x.globalAlpha=Math.min(1,(p.max-p.life)*2.5);
+        x.fillStyle=p.color;
+        x.fillRect(-p.size/2,-p.size/5,p.size,p.size/2.5);
+        x.restore();
+        x.globalAlpha=1;
+      } else if(p.kind==='shard'){
+        x.save();
+        x.translate(p.x,p.y); x.rotate(p.rot);
+        x.globalAlpha=0.85*(1-t);
+        x.fillStyle='rgba(228,244,255,0.9)';
+        x.beginPath();
+        x.moveTo(0,-p.size*0.6); x.lineTo(p.size*0.5,p.size*0.35); x.lineTo(-p.size*0.5,p.size*0.3);
+        x.closePath(); x.fill();
+        x.strokeStyle='rgba(160,200,235,0.8)'; x.lineWidth=1; x.stroke();
+        x.restore();
+        x.globalAlpha=1;
+      } else if(p.kind==='conf'){
+        x.save();
+        x.translate(p.x,p.y);
+        x.rotate(p.rot);
+        x.globalAlpha=Math.min(1,(p.max-p.life)*2);
+        x.fillStyle=p.color;
+        if(p.shape===0){
+          x.fillRect(-p.size/2,-p.size/3.2,p.size,p.size/1.6);
+        } else if(p.shape===1){
+          x.beginPath(); x.arc(0,0,p.size*0.42,0,7); x.fill();
+        } else {
+          const r=p.size*0.5;
+          x.beginPath();
+          x.moveTo(0, r*0.8);
+          x.bezierCurveTo(-r*1.1, 0, -r*0.7, -r*0.8, 0, -r*0.25);
+          x.bezierCurveTo(r*0.7, -r*0.8, r*1.1, 0, 0, r*0.8);
+          x.fill();
+        }
+        x.restore();
+        x.globalAlpha=1;
+      }
+    }
+  };
+
+  return F;
+})();
+
+</script>
+<script>
+/* JELLY JARS — game logic: rounds, jelly tweens, gift twist, cascade, autopilot, forgiveness */
+'use strict';
+
+const GAME = (function(){
+  const G = {
+    phase:'r1',            // r1 | r2 | giftpop | panic | cascade | win | lose
+    over:false,
+    t:0, idleT:99, hadInput:false, interactionLogged:false,
+    jars:[],               // BOARD jars + visual props
+    jellies:[],
+    sel:-1,
+    setsDone:0, moves:0, combo:0, lastSealT:-99,
+    undoLeft:1, undoSnap:null, undoUrge:false,
+    gift:null,             // {x,y,w,h,state,wobT,popT}
+    frostRevealed:false,
+    hint:null, hintShown:false,
+    cascadeQ:[], cascadeT:0, cascadeStep:0, cascadeGap:0.62,
+    shake:0, pulse:0,
+    vw:390, vh:844, jarW:66, jarH:228, jellyR:26,
+    events:[], apT:0, apPhase:0,
+    rescuePending:false,
+  };
+  let rng;
+
+  // ---------------- init / restart ----------------
+  G.init = function(vw,vh){
+    rng = makeRng(20260726);
+    FX.init(makeRng(31337));
+    G.phase='r1'; G.over=false;
+    G.t=0; G.idleT=99; G.hadInput=false;
+    G.sel=-1; G.setsDone=0; G.moves=0; G.combo=0; G.lastSealT=-99;
+    G.undoLeft=1; G.undoSnap=null; G.undoUrge=false;
+    G.frostRevealed=false; G.hint=null; G.hintShown=false;
+    G.cascadeQ=[]; G.cascadeStep=0;
+    G.shake=0; G.pulse=0;
+    G.events=[]; G.apT=0; G.apPhase=0; G.rescuePending=false;
+    G._tutMv=null; G._tutAt=0; G.apActed=false; G.apPhaseKey=''; G.apMove=null;
+    G.jars=[
+      vjar(BOARD.mkJar(0,['R','R','R'])),
+      vjar(BOARD.mkJar(1,['G','G','G'])),
+      vjar(BOARD.mkJar(2,['G','R'])),
+      vjar(BOARD.mkJar(3,[])),
+    ];
+    G.gift={x:0,y:0,w:80,h:74,state:'pedestal',wobT:0,popT:0,hopT:-1};
+    G.relayout(vw||G.vw, vh||G.vh, true);
+    for(const j of G.jars){ j.x=j.tx; j.y=j.ty; }
+    G.gift.x=G.giftAX; G.gift.y=G.giftAY;
+    rebuildJellies();
+  };
+
+  function vjar(j){
+    return Object.assign(j, {x:0,y:0,tx:0,ty:0,wob:0,sealT:-1,out:false,inT:1,glow:0});
+  }
+
+  // ---------------- layout (responsive, rows) ----------------
+  G.relayout = function(vw,vh,silent){
+    G.vw=vw; G.vh=vh;
+    const land = vw>vh;
+    const jw = land
+      ? U.clamp(Math.min(vw/(5*1.6), vh*0.155), 44, 100)
+      : U.clamp(Math.min(vw/(4*1.38), vh*0.118), 46, 104);
+    G.jarW=jw; G.jarH=jw*3.4; G.jellyR=jw*0.42;
+    G.gift.w=jw*1.2; G.gift.h=jw*1.1;
+    const act=G.jars.filter(j=>!j.gone && !j.out);
+    let rows;
+    if(land || act.length<=4) rows=[act];
+    else rows=[act.slice(0,3), act.slice(3)];
+    const shelfY = land ? [vh*0.78] : (rows.length===1 ? [vh*0.645] : [vh*0.53, vh*0.855]);
+    const shelves=[];
+    rows.forEach((row,ri)=>{
+      const y=shelfY[ri];
+      const span=Math.min(vw*0.92, row.length*jw*1.42);
+      const x0=vw/2 - span/2 + span/(row.length*2);
+      row.forEach((j,i)=>{
+        j.tx = x0 + i*span/row.length;
+        j.ty = y;
+        if(j.inT<1 && j.x===0){ j.x=vw+jw*1.5; j.y=y; }
+      });
+      shelves.push({y, x1:vw/2-span/2-jw*0.35, x2:vw/2+span/2+jw*0.35});
+    });
+    // пьедестал подарка
+    G.giftAX = land ? vw*0.885 : vw*0.815;
+    G.giftAY = land ? vh*0.335 : vh*0.335;
+    if(G.gift.state==='pedestal'){ /* цель — пьедестал */ }
+    G.layoutInfo={shelves, gift:(G.gift.state==='pedestal'&&!G.over)?{x:G.giftAX,y:G.giftAY,w:G.gift.w}:null,
+      counterY: land? vh*0.90 : vh*0.885};
+    if(!silent) ART.renderBg(vw,vh,Math.min(window.devicePixelRatio||1,2),G.layoutInfo);
+    return G.layoutInfo;
+  };
+
+  // позиции слотов/наведения
+  function slotPos(j, slot){
+    const bottom=j.y - G.jarH*0.052;
+    return {x:j.x, y:bottom - G.jellyR*0.92 - slot*G.jellyR*1.78};
+  }
+  function hoverPos(j, k){
+    return {x:j.x, y:j.y - G.jarH - G.jellyR*0.7 - k*G.jellyR*1.5};
+  }
+
+  // ---------------- jelly entities ----------------
+  function rebuildJellies(){
+    G.jellies.length=0;
+    for(const j of G.jars){
+      if(j.gone) continue;
+      j.slots.forEach((c,i)=>spawnJelly(c,j.id,i));
+    }
+  }
+  function spawnJelly(col,jarId,slot){
+    const j={col, jar:jarId, slot, state:'rest', x:0,y:0, sx:1, sy:1, sqV:0,
+      blinkT:1+rng()*4, blink:0, mood:'', moodT:0, lookX:0, lookY:0, lookT:rng()*3,
+      fly:null, delay:0};
+    const pos=slotPos(G.jars[jarId], slot);
+    j.x=pos.x; j.y=pos.y;
+    G.jellies.push(j);
+    return j;
+  }
+  function jarJellies(id){
+    return G.jellies.filter(e=>e.jar===id).sort((a,b)=>a.slot-b.slot);
+  }
+
+  // ---------------- перелив с анимацией ----------------
+  function animatePour(srcId, dstId, byUser){
+    const src=G.jars[srcId], dst=G.jars[dstId];
+    const before=dst.slots.length;
+    const res=BOARD.pour(src,dst);
+    G.moves++;
+    G.sel=-1;
+    const ents=jarJellies(srcId).slice(-res.n);       // верхние n (по слотам)
+    let maxT=0;
+    ents.reverse().forEach((e,k)=>{                    // самый верхний летит первым
+      e.jar=dstId; e.slot=before+k;
+      e.state='fly';
+      const dur=0.42+Math.min(0.2, Math.abs(dst.tx-src.tx)/G.vw*0.3);
+      e.fly={t:-k*0.085, dur, x0:e.x, y0:e.y};
+      e.mood='joy'; e.moodT=dur+k*0.085+0.35;
+      maxT=Math.max(maxT, k*0.085+dur);
+    });
+    AUDIO.sfx('hop');
+    // печать сета, когда долетит последняя
+    if(BOARD.isComplete(dst)){
+      G.events.push({at:G.t+maxT+0.03, fn:()=>sealJar(dstId)});
+    }
+    return maxT;
+  }
+
+  function sealJar(id){
+    const j=G.jars[id];
+    if(j.sealed||j.gone) return;
+    j.sealed=true; j.sealT=0;
+    G.setsDone++;
+    const col=j.slots[0];
+    UI.chipDone(JCOLORS.indexOf(col));
+    const combo = (G.t-G.lastSealT<4.5) ? ++G.combo : (G.combo=1);
+    G.lastSealT=G.t;
+    AUDIO.sfx('seal');
+    for(const e of jarJellies(id)){ e.mood='joy'; e.moodT=1.4; }
+    FX.sparkle(j.x, j.y-G.jarH, 12, 'sparkGold');
+    FX.ring(j.x, j.y-G.jarH*0.5, G.jarW*0.7);
+    G.pulse=Math.min(1,G.pulse+0.5);
+    UI.floaterAt(j.x, j.y-G.jarH-46, combo>1?('×'+combo+' SWEET!'):'SET ✓', PAL[col].base);
+    if(combo>1) AUDIO.sfx('sold');
+    // в раундах — банку «покупают»
+    if(G.phase==='r1'||G.phase==='r2'){
+      G.events.push({at:G.t+1.05, fn:()=>{ j.out=true; AUDIO.sfx('sold'); }});
+    }
+    checkProgress();
+  }
+
+  function checkProgress(){
+    if(G.phase==='r1' && G.setsDone>=2){
+      G.events.push({at:G.t+1.35, fn:deliverRound2});
+    } else if(G.phase==='r2' && G.setsDone>=4){
+      G.events.push({at:G.t+1.3, fn:startGiftPop});
+    } else if(G.phase==='cascade' && G.setsDone>=7){
+      G.events.push({at:G.t+0.6, fn:()=>finish(true)});
+    }
+  }
+
+  // ---------------- round 2 ----------------
+  function deliverRound2(){
+    if(G.over) return;
+    G.phase='r2';
+    UI.banner('NEW JARS!', '#4aa8ff');
+    AUDIO.sfx('slideIn');
+    const n2=vjar(BOARD.mkJar(4,['Y','Y','B','B'],{frosted:true}));
+    const n3=vjar(BOARD.mkJar(5,['B','B','Y','Y']));
+    n2.inT=0; n3.inT=0; n2.x=0; n3.x=0;
+    G.jars.push(n2,n3);
+    G.relayout(G.vw,G.vh);
+    n2.slots.forEach((c,i)=>{ const e=spawnJelly(c,4,i); e.x=n2.x; e.y=slotPos(n2,i).y; });
+    n3.slots.forEach((c,i)=>{ const e=spawnJelly(c,5,i); e.x=n3.x; e.y=slotPos(n3,i).y; });
+    G.apPhase=0;
+    UI.undoState(G.undoLeft,false);
+  }
+
+  function revealFrost(){
+    if(G.frostRevealed) return;
+    G.frostRevealed=true;
+    const j=G.jars[4];
+    if(j && j.frosted){
+      j.frosted=false;
+      AUDIO.sfx('frost');
+      FX.shards(j.x, j.y-G.jarH*0.5, G.jarW, G.jarH*0.8, 14);
+      FX.sparkle(j.x, j.y-G.jarH*0.55, 8, 'sparkWhite');
+      UI.floaterAt(j.x, j.y-G.jarH-40, 'SURPRISE!', '#4aa8ff');
+    }
+  }
+
+  // ---------------- twist: подарок ----------------
+  function startGiftPop(){
+    if(G.over) return;
+    G.phase='giftpop';
+    G.sel=-1;
+    UI.hideTut();
+    UI.banner('MYSTERY BOX!', '#ff5fa2');
+    AUDIO.setMusic('sparkle');
+    // место под подарок бронируется заранее (locked-банка) — коробка прыгает точно в слот
+    const gjar=vjar(BOARD.mkJar(6,[],{locked:true}));
+    gjar.x=G.gift.x; gjar.y=G.gift.y; gjar.tx=G.gift.x; gjar.ty=G.gift.y;
+    G.jars.push(gjar);
+    G.relayout(G.vw,G.vh);
+    G.gift.state='hop'; G.gift.hopT=0;
+    G.events.push({at:G.t+0.85, fn:()=>{ AUDIO.sfx('thud'); G.shake=0.4; FX.sugar(G.gift.x, G.gift.y, 10); }});
+    G.events.push({at:G.t+1.1, fn:()=>{ AUDIO.sfx('drumroll'); G.gift.wobT=0.9; }});
+    G.events.push({at:G.t+2.05, fn:popGift});
+  }
+
+  function popGift(){
+    AUDIO.sfx('popOpen');
+    G.shake=0.55; G.pulse=1;
+    UI.flash(0.28);
+    FX.ribbons(G.gift.x, G.gift.y-G.gift.h*0.6, 16);
+    FX.sparkle(G.gift.x, G.gift.y-G.gift.h*0.6, 16, 'sparkPink');
+    G.gift.state='popped'; G.gift.popT=0;
+    // подарок оказался банкой с хаосом; два пустых стекла получают фонтан
+    const empt=G.jars.filter(j=>!j.gone&&!j.out&&!j.sealed&&!j.locked&&j.slots.length===0).sort((a,b)=>a.tx-b.tx);
+    const gjar=G.jars[6];
+    gjar.locked=false;
+    const chaos=[
+      {jar:gjar, stack:['T','V','O','V']},
+      {jar:empt[0], stack:['O','T','V','T']},
+      {jar:empt[1], stack:['V','O','T','O']},
+    ];
+    // логика заполняется сразу, желейки летят фонтаном
+    let idx=0;
+    for(const grp of chaos){
+      grp.stack.forEach((c,slot)=>{
+        grp.jar.slots.push(c);
+        const e=spawnJelly(c, grp.jar.id, slot);
+        e.state='fly'; e.mood='dizzy'; e.moodT=1.4+idx*0.06;
+        e.x=G.gift.x+(rng()-0.5)*G.gift.w*0.4;
+        e.y=G.gift.y-G.gift.h*0.55;
+        e.fly={t:-idx*0.075, dur:0.72, x0:e.x, y0:e.y, fountain:true, fh:120+rng()*160};
+        idx++;
+      });
+    }
+    G.relayout(G.vw,G.vh);
+    // ещё две пустые банки приезжают
+    G.events.push({at:G.t+0.5, fn:()=>{
+      AUDIO.sfx('slideIn');
+      const e1=vjar(BOARD.mkJar(7,[])), e2=vjar(BOARD.mkJar(8,[]));
+      e1.inT=0; e2.inT=0;
+      G.jars.push(e1,e2);
+      G.relayout(G.vw,G.vh);
+    }});
+    G.events.push({at:G.t+2.1, fn:startPanic});
+  }
+
+  function startPanic(){
+    G.phase='panic';
+    G.hintShown=false;
+    UI.panic(true);
+    AUDIO.sfx('panic');
+    for(const e of G.jellies){ if(e.state==='rest'){ e.mood='worried'; e.moodT=2.6; } }
+    G.events.push({at:G.t+1.5, fn:()=>{
+      UI.panic(false);
+      G.hint=BOARD.hint(G.jars);
+      G.hintShown=true;
+      if(G.hint){
+        AUDIO.sfx('hint');
+        const s=G.jars[G.hint[0]];
+        s.glow=1;
+        UI.subBanner('ONE MOVE!');
+        UI.showTutAt(s.x, s.y-G.jarH-12);
+      }
+    }});
+  }
+
+  // ---------------- каскад ----------------
+  function startCascade(){
+    G.hint=null;
+    UI.subBanner('');
+    UI.hideTut();
+    UI.panic(false);
+    for(const j of G.jars) j.glow=0;
+    const sol=BOARD.solve(G.jars);
+    if(!sol){
+      // страховка: ход игрока внезапно испортил позицию — бесплатный откат и заново
+      if(G.undoSnap){ if(G.undoLeft<=0) G.undoLeft=1; G.undo(true); startPanic(); }
+      else finish(false);
+      return;
+    }
+    G.phase='cascade';
+    UI.banner('CASCADE!', '#a86aff');
+    G.cascadeQ=sol;
+    G.cascadeStep=0;
+    G.cascadeGap=0.55;
+    G.cascadeT=0.35;
+    UI.undoState(0,false);
+  }
+
+  function cascadeTick(dt){
+    if(G.phase!=='cascade'||!G.cascadeQ.length) return;
+    G.cascadeT-=dt;
+    if(G.cascadeT<=0){
+      const mv=G.cascadeQ.shift();
+      const src=G.jars[mv[0]], dst=G.jars[mv[1]];
+      if(BOARD.canPour(src,dst)){
+        animatePour(mv[0],mv[1],false);
+        AUDIO.note(G.cascadeStep);
+        G.cascadeStep++;
+        FX.sparkle(src.x, src.ty-G.jarH, 3, 'sparkWhite');
+      }
+      G.cascadeGap=Math.max(0.26, G.cascadeGap*0.90);
+      G.cascadeT=G.cascadeGap;
+    }
+  }
+
+  // ---------------- прощение / undo ----------------
+  function snapshot(){
+    const sol=BOARD.solve(G.jars);
+    G.undoSnap={
+      slots:G.jars.map(j=>j.slots.slice()),
+      sealed:G.jars.map(j=>j.sealed), gone:G.jars.map(j=>j.gone), out:G.jars.map(j=>j.out),
+      len: sol?sol.length:null,
+    };
+  }
+  G.undo = function(auto){
+    if(!G.undoSnap || G.undoLeft<=0) return false;
+    if(G.over || G.phase==='giftpop' || (G.phase==='cascade'&&!auto)) return false;
+    G.undoLeft--;
+    G.rescuePending=false;
+    const s=G.undoSnap;
+    G.jars.forEach((j,i)=>{ j.slots=s.slots[i].slice(); j.sealed=s.sealed[i]; j.gone=s.gone[i]; j.out=s.out[i]; });
+    G.undoSnap=null;
+    G.sel=-1;
+    rebuildJellies();
+    for(const e of G.jellies){ e.sx=0.8; e.sy=1.2; }
+    AUDIO.sfx('unselect');
+    UI.toast(auto?'Oops — free undo!':'Undo!');
+    UI.undoState(G.undoLeft, false);
+    FX.sparkle(G.vw/2, G.vh/2, 10, 'sparkWhite');
+    G.undoUrge=false;
+    return true;
+  };
+
+  function afterPlayerMove(){
+    if(G.phase!=='r1' && G.phase!=='r2') return;
+    const sol=BOARD.solve(G.jars);
+    if(!sol){
+      // тупик → авто-спасение (тратит Undo) или проигрыш
+      if(G.undoLeft>0 && G.undoSnap){
+        G.rescuePending=true;
+        UI.undoState(G.undoLeft, true);
+        G.events.push({at:G.t+1.15, fn:()=>{ if(G.rescuePending) G.undo(true); }});
+      } else {
+        G.events.push({at:G.t+0.9, fn:()=>finish(false)});
+      }
+      return;
+    }
+    // ход сделал позицию хуже — Undo мягко предлагает себя
+    const worse = G.undoSnap && G.undoSnap.len!==null && sol.length > G.undoSnap.len;
+    UI.undoState(G.undoLeft, !!worse && G.undoLeft>0);
+  }
+
+  // ---------------- финал ----------------
+  function finish(win){
+    if(G.over) return;
+    G.phase=win?'win':'lose';
+    G.over=true;
+    G.sel=-1;
+    UI.hideTut(); UI.panic(false); UI.subBanner('');
+    AUDIO.setMusic('end');
+    if(win){
+      AUDIO.sfx('fanfare');
+      FX.confetti(110, G.vw);
+      UI.banner('ALL SORTED!', '#6fd84a');
+      // волна ликования по банкам
+      const alive=G.jellies.slice().sort((a,b)=>(G.jars[a.jar].x-G.jars[b.jar].x)||(a.slot-b.slot));
+      alive.forEach((e,i)=>{
+        e.mood='joy'; e.moodT=99;
+        for(let rep=0;rep<3;rep++){
+          G.events.push({at:G.t+0.15+i*0.05+rep*0.85, fn:()=>{ e.sx=1.24; e.sy=0.72; }});
+        }
+      });
+      G.events.push({at:G.t+1.7, fn:()=>UI.endcard(true, G.setsDone, G.moves)});
+    } else {
+      AUDIO.sfx('lose');
+      UI.banner('SO CLOSE!', '#ff6a5e');
+      for(const e of G.jellies){ e.mood='worried'; e.moodT=99; }
+      G.events.push({at:G.t+1.2, fn:()=>UI.endcard(false, G.setsDone, G.moves)});
+    }
+  }
+
+  G.restart = function(){
+    AUDIO.setMusic('calm');
+    UI.reset();
+    G.init(G.vw, G.vh);
+    G.relayout(G.vw, G.vh);
+  };
+
+  // ---------------- ввод ----------------
+  G.tap = function(px,py){
+    if(G.over) return;
+    if(!G.interactionLogged){ G.interactionLogged=true; console.log('[JELLY JARS] INTERACTION'); }
+    G.hadInput=true; G.idleT=0;
+    UI.hideTut();
+    // подарок (до вскрытия) — пощекотать
+    if(G.gift.state==='pedestal' || G.gift.state==='shelf'){
+      const g=G.gift;
+      if(Math.abs(px-g.x)<g.w*0.8 && Math.abs(py-(g.y-g.h*0.5))<g.h*1.1){
+        g.wobT=0.55; AUDIO.sfx('giggle');
+        FX.sparkle(g.x, g.y-g.h*0.8, 4, 'sparkPink');
+        return;
+      }
+    }
+    if(G.phase!=='r1' && G.phase!=='r2' && !(G.phase==='panic'&&G.hintShown)) return;
+    // hit-test банок
+    let best=-1, bestD=1e9;
+    for(const j of G.jars){
+      if(j.gone||j.out) continue;
+      const cx=j.x, cy=j.y-G.jarH*0.5;
+      if(Math.abs(px-cx)<G.jarW*0.95 && py>cy-G.jarH*0.85 && py<j.y+G.jarH*0.25){
+        const d=(px-cx)*(px-cx)+(py-cy)*(py-cy);
+        if(d<bestD){ bestD=d; best=j.id; }
+      }
+    }
+    if(best<0){ FX.ripple(px,py); if(G.sel>=0){ deselect(); } return; }
+    const j=G.jars[best];
+    // первый тап раунда 2 снимает изморозь
+    if(G.phase==='r2' && !G.frostRevealed){
+      revealFrost();
+      if(j.id===4) return;                       // тап по самой матовой банке — только раскрытие
+    }
+    if(j.sealed){ denyWobble(j); return; }
+    if(G.sel<0){
+      if(!j.slots.length){ denyWobble(j,true); return; }
+      selectJar(j.id);
+    } else if(G.sel===j.id){
+      deselect();
+    } else {
+      const src=G.jars[G.sel];
+      if(BOARD.canPour(src,j)){
+        snapshot();
+        const wasPanic = G.phase==='panic';
+        animatePour(G.sel, j.id, true);
+        AUDIO.plop();
+        if(wasPanic){ startCascade(); }
+        else afterPlayerMove();
+      } else {
+        denyWobble(j);
+      }
+    }
+  };
+
+  function selectJar(id){
+    G.sel=id;
+    const j=G.jars[id];
+    const run=BOARD.topRun(j);
+    const ents=jarJellies(id).slice(-run.n);
+    ents.forEach((e,i)=>{ e.state='lift'; e.mood=''; });
+    AUDIO.sfx('select');
+    FX.sugar(j.x, j.ty-G.jarH-8, 3);
+  }
+  function deselect(){
+    if(G.sel<0) return;
+    for(const e of jarJellies(G.sel)){
+      if(e.state==='lift'){
+        e.state='fly';
+        e.fly={t:0, dur:0.16, x0:e.x, y0:e.y, drop:true};
+      }
+    }
+    G.sel=-1;
+    AUDIO.sfx('unselect');
+  }
+  function denyWobble(j, soft){
+    j.wob=0.42;
+    if(!soft){
+      for(const e of jarJellies(j.id)){ e.mood='worried'; e.moodT=0.7; }
+    }
+    AUDIO.sfx('deny');
+  }
+
+  // ---------------- автопилот: играет по решателю с человеческими паузами ----------------
+  function autopilot(dt){
+    const playable = G.phase==='r1'||G.phase==='r2'||(G.phase==='panic'&&G.hintShown);
+    if(!playable || G.over) return;
+    const idleEnough = !G.hadInput || G.idleT>5;
+    if(!idleEnough){ G.apT=0; G.apActed=false; return; }
+    if(G.jellies.some(e=>e.state==='fly')) return;
+    G.apT+=dt;
+    if(G.apPhaseKey!==G.phase){ G.apPhaseKey=G.phase; G.apActed=false; }
+    const firstDelay = G.apActed ? 1.35 : (G.phase==='r1' ? 3.4 : (G.phase==='panic' ? 1.7 : 1.5));
+    if(G.sel<0){
+      // выбор источника
+      if(G.apT<firstDelay) return;
+      if(G.phase==='r2' && !G.frostRevealed){ revealFrost(); G.apT=firstDelay-0.7; return; }
+      const mv = (G.phase==='panic'&&G.hint) ? G.hint : BOARD.hint(G.jars);
+      if(!mv) return;
+      G.apMove=mv;
+      selectJar(mv[0]);
+      UI.hideTut();
+      G.apT=0;
+    } else {
+      if(G.apT<0.62) return;
+      const mv=G.apMove;
+      if(mv && G.sel===mv[0] && BOARD.canPour(G.jars[mv[0]],G.jars[mv[1]])){
+        const wasPanic=G.phase==='panic';
+        animatePour(mv[0],mv[1],false);
+        G.apActed=true;
+        if(wasPanic) startCascade();
+      } else deselect();
+      G.apT=0;
+    }
+  }
+
+  // ---------------- update ----------------
+  G.update = function(dt){
+    G.t+=dt; G.idleT+=dt;
+    // события
+    for(let i=G.events.length-1;i>=0;i--){
+      if(G.t>=G.events[i].at){
+        const fn=G.events[i].fn;
+        G.events.splice(i,1);
+        fn();
+      }
+    }
+    // банки: пружина к целям, слайды
+    for(const j of G.jars){
+      if(j.gone) continue;
+      if(j.out){
+        j.tx=G.vw+G.jarW*2;
+        if(j.x>G.vw+G.jarW*1.5){
+          j.gone=true;
+          G.jellies=G.jellies.filter(e=>e.jar!==j.id);
+          G.relayout(G.vw,G.vh);
+          continue;
+        }
+      }
+      if(j.inT<1){
+        j.inT=Math.min(1,j.inT+dt/0.55);
+        if(j.inT>=1) AUDIO.sfx('thud');
+      }
+      j.x=U.damp(j.x, j.tx, j.out?4.5:7, dt);
+      j.y=U.damp(j.y, j.ty, 9, dt);
+      if(j.wob>0) j.wob-=dt;
+      if(j.glow>0 && G.phase!=='panic') j.glow=Math.max(0,j.glow-dt*2);
+      if(j.sealT>=0 && j.sealT<1) j.sealT=Math.min(1,j.sealT+dt/0.4);
+    }
+    // подарок
+    const g=G.gift;
+    if(g.state==='pedestal'){
+      g.x=U.damp(g.x,G.giftAX,8,dt); g.y=U.damp(g.y,G.giftAY,8,dt);
+      if(g.wobT>0) g.wobT-=dt;
+    } else if(g.state==='hop'){
+      g.hopT+=dt;
+      const T=Math.min(1,g.hopT/0.85);
+      const gj=G.jars[6];
+      const land=gj?{x:gj.tx,y:gj.ty}:{x:G.vw*0.5,y:G.vh*0.6};
+      g.x=U.lerp(g.x0??(g.x0=g.x), land.x, U.easeInOut(T));
+      g.y=U.lerp(g.y0??(g.y0=g.y), land.y, T) - Math.sin(T*Math.PI)*G.vh*0.14;
+      if(T>=1){ g.state='shelf'; }
+      if(g.wobT>0) g.wobT-=dt;
+    } else if(g.state==='shelf'){
+      if(g.wobT>0) g.wobT-=dt;
+      const gj=G.jars[6];
+      if(gj){ g.x=gj.x; g.y=gj.y; }
+    } else if(g.state==='popped'){
+      g.popT+=dt;
+      const gj=G.jars[6];
+      if(gj){ gj.tx=gj.tx; }
+    }
+    // желейки
+    for(const e of G.jellies){
+      const j=G.jars[e.jar];
+      if(e.state==='rest'){
+        const p=slotPos(j,e.slot);
+        e.x=U.damp(e.x,p.x,14,dt);
+        e.y=U.damp(e.y,p.y,14,dt);
+      } else if(e.state==='lift'){
+        const run=BOARD.topRun(j);
+        const base=j.slots.length-(run?run.n:0);
+        const p=hoverPos(j, e.slot-base);
+        e.x=U.damp(e.x,p.x,12,dt);
+        e.y=U.damp(e.y,p.y+Math.sin(G.t*4+e.slot)*3,12,dt);
+      } else if(e.state==='fly' && e.fly){
+        e.fly.t+=dt;
+        if(e.fly.t>=0){
+          const f=e.fly, T=Math.min(1,f.t/f.dur);
+          const p=slotPos(j,e.slot);
+          if(f.drop){
+            e.x=U.lerp(f.x0,p.x,T); e.y=U.lerp(f.y0,p.y,T);
+          } else {
+            const hh=f.fountain?f.fh:Math.max(70, Math.abs(p.x-f.x0)*0.22+60);
+            const mx=(f.x0+p.x)/2, my=Math.min(f.y0,p.y)-hh;
+            const a=U.lerp(f.x0,mx,T), b=U.lerp(mx,p.x,T);
+            const ay=U.lerp(f.y0,my,T), by=U.lerp(my,p.y,T);
+            e.x=U.lerp(a,b,T); e.y=U.lerp(ay,by,T);
+            e.sy=1+0.16*Math.sin(Math.PI*T); e.sx=1-0.1*Math.sin(Math.PI*T);
+          }
+          if(T>=1){
+            e.state='rest'; e.fly=null;
+            e.sx=1.28; e.sy=0.68; e.sqV=6;
+            AUDIO.plop();
+            FX.sugar(e.x, e.y+G.jellyR*0.7, 4);
+            // волна сжатия по стопке
+            for(const o of jarJellies(e.jar)) if(o!==e && o.state==='rest'){ o.sy=Math.min(o.sy,0.9); o.sx=Math.max(o.sx,1.07); }
+          }
+        }
+      }
+      // пружина сквоша
+      e.sx=U.damp(e.sx,1,10,dt);
+      e.sy=U.damp(e.sy,1,10,dt);
+      if(e.sqV>0){ e.sqV-=dt*8; }
+      // моргание/настроение
+      e.blinkT-=dt;
+      if(e.blinkT<=0){ e.blink=0.12; e.blinkT=1.6+rng()*4; }
+      if(e.blink>0) e.blink-=dt;
+      if(e.moodT>0){ e.moodT-=dt; if(e.moodT<=0) e.mood=''; }
+      e.lookT-=dt;
+      if(e.lookT<=0){ e.lookX=(rng()*2-1)*0.9; e.lookY=(rng()-0.4)*0.7; e.lookT=1.2+rng()*3; }
+    }
+    cascadeTick(dt);
+    autopilot(dt);
+    // туториал: рука на подсказке при простое
+    if((G.phase==='r1'||G.phase==='r2') && !G.over){
+      const showStart = !G.hadInput && G.t<30;
+      const showIdle = G.hadInput && G.idleT>4.5;
+      if((showStart||showIdle) && !G.jellies.some(e=>e.state==='fly') && G.sel<0){
+        if(!G._tutMv || G.t-(G._tutAt||0)>1.2){
+          G._tutMv=BOARD.hint(G.jars); G._tutAt=G.t;
+        }
+        if(G._tutMv){
+          const s=G.jars[G._tutMv[0]];
+          if(s && !s.gone && !s.out) UI.showTutAt(s.x, s.y-G.jarH-12);
+        }
+      } else if(G.sel>=0 && (showStart||showIdle)){
+        if(G._tutMv){
+          const d=G.jars[G._tutMv[1]];
+          if(d && !d.gone && !d.out) UI.showTutAt(d.x, d.y-G.jarH-12);
+        }
+      }
+    }
+    G.shake*=Math.exp(-4.5*dt);
+    G.pulse*=Math.exp(-3*dt);
+    FX.update(dt);
+    UI.update(dt);
+  };
+
+  // ---------------- render ----------------
+  G.render = function(x, t){
+    const land=G.vw>G.vh;
+    ART.drawBunting(x, G.vw, G.vh*0.088, t);
+    ART.drawMotes(x, G.vw, G.vh, t);
+    // hit-подсветка подсказки: пунктирная дуга
+    if(G.hint && G.phase==='panic' && G.hintShown){
+      const s=G.jars[G.hint[0]], d=G.jars[G.hint[1]];
+      const y0=s.y-G.jarH-G.jellyR, y1=d.y-G.jarH-G.jellyR;
+      const my=Math.max(Math.min(y0,y1)-Math.min(80,G.vh*0.10), G.vh*0.035);
+      x.save();
+      x.strokeStyle='rgba(255,79,158,0.85)';
+      x.lineWidth=4; x.setLineDash([10,9]);
+      x.lineDashOffset=-t*40;
+      x.beginPath();
+      x.moveTo(s.x, y0);
+      x.quadraticCurveTo((s.x+d.x)/2, my, d.x, y1);
+      x.stroke();
+      // стрелка
+      x.setLineDash([]);
+      x.fillStyle='rgba(255,79,158,0.9)';
+      x.beginPath();
+      x.moveTo(d.x, y1+6);
+      x.lineTo(d.x-9, y1-10);
+      x.lineTo(d.x+9, y1-10);
+      x.closePath(); x.fill();
+      x.restore();
+    }
+    // банки (locked = ещё коробка, стекло не рисуем)
+    const jarsSorted=G.jars.filter(j=>!j.gone && !j.locked).sort((a,b)=>a.ty-b.ty);
+    for(const j of jarsSorted){
+      drawJar(x,j,t);
+    }
+    // подарок
+    if(G.gift.state!=='popped' || G.gift.popT<0.6) drawGift(x,G.gift,t);
+    // поднятые и летящие желейки поверх
+    for(const e of G.jellies){
+      if(e.state==='lift') drawJelly(x,e,t);
+    }
+    for(const e of G.jellies){
+      if(e.state==='fly' && e.fly && e.fly.t>=0) drawJelly(x,e,t);
+    }
+    FX.draw(x);
+  };
+
+  function drawJar(x,j,t){
+    const w=G.jarW, h=G.jarH;
+    const spr=ART.jar(w,h);
+    const wob=j.wob>0?Math.sin(j.wob*34)*0.05*Math.min(1,j.wob*3):0;
+    x.save();
+    x.translate(j.x, j.y);
+    if(wob) x.rotate(wob);
+    // тень
+    x.fillStyle='rgba(120,60,25,0.16)';
+    x.beginPath(); x.ellipse(0, 4, w*0.62, w*0.13, 0, 0, 7); x.fill();
+    // подсветка-подсказка
+    if(j.glow>0){
+      const a=0.35+0.25*Math.sin(t*6);
+      x.globalAlpha=a*j.glow;
+      const s=w*1.6;
+      x.drawImage(ART.sprites.softGlow, -s, -h*0.5-s, s*2, s*2);
+      x.globalAlpha=1;
+    }
+    x.drawImage(spr.back, -w/2-spr.pad, -h-spr.pad);
+    x.restore();
+    // желейки в покое (без поворота банки — стоят внутри)
+    for(const e of jarJellies(j.id)){
+      if(e.state==='rest') drawJelly(x,e,t);
+    }
+    x.save();
+    x.translate(j.x, j.y);
+    if(wob) x.rotate(wob);
+    x.drawImage(spr.front, -w/2-spr.pad, -h-spr.pad);
+    if(j.frosted){
+      x.drawImage(ART.frost(w,h), -w/2-8, -h-8);
+    }
+    if(j.sealed){
+      const lid=ART.lid(w);
+      const st=j.sealT<0?1:j.sealT;
+      const drop=(1-U.easeOutBack(Math.min(1,st)))* -60;
+      const brimBot=-h + w*0.15;          // низ обода: накрывает латунное кольцо
+      x.drawImage(lid.cv, -lid.cv.width/2, brimBot-lid.base+drop);
+      if(st>=1){                          // контактная тень крышки на стекле
+        const gs=x.createLinearGradient(0,brimBot,0,brimBot+w*0.12);
+        gs.addColorStop(0,'rgba(90,45,20,0.20)');
+        gs.addColorStop(1,'rgba(90,45,20,0)');
+        x.fillStyle=gs;
+        x.fillRect(-w*0.5, brimBot, w, w*0.12);
+      }
+      ART.drawBadge(x, w*0.42, -h*0.80, w*0.2, t);
+    }
+    x.restore();
+  }
+
+  function drawJelly(x,e,t){
+    const R=G.jellyR;
+    const spr=ART.sprites['j'+e.col];
+    const s=R*1.12;
+    x.save();
+    x.translate(e.x, e.y);
+    x.scale(e.sx, e.sy);
+    x.drawImage(spr, -s, -s, s*2, s*2);
+    const mood = e.blink>0&&!e.mood ? 'blink' : e.mood;
+    ART.drawFace(x, 0, -R*0.08, R*0.72, mood||'', e.lookX, e.lookY);
+    x.restore();
+  }
+
+  function drawGift(x,g,t){
+    const spr=ART.gift(g.w,g.h);
+    const wob=g.wobT>0?Math.sin(g.wobT*30)*0.12*Math.min(1,g.wobT*2):0;
+    const bob=g.state==='pedestal'?Math.sin(t*1.6)*2.5:0;
+    x.save();
+    x.translate(g.x, g.y+bob);
+    x.rotate(wob);
+    x.fillStyle='rgba(120,60,25,0.16)';
+    x.beginPath(); x.ellipse(0, 2, g.w*0.62, g.w*0.12, 0, 0, 7); x.fill();
+    if(g.state==='popped'){
+      const T=Math.min(1,g.popT/0.6);
+      x.globalAlpha=1-T;
+      x.translate(0, T*20);
+      x.scale(1+T*0.3, 1-T*0.5);
+    }
+    x.drawImage(spr.body, -g.w/2-8, -g.h-8);
+    if(g.state!=='popped'){
+      x.drawImage(spr.lid, -spr.lid.width/2, -g.h-g.w*0.30-8-2);
+    }
+    x.restore();
+    // улетающая крышка
+    if(g.state==='popped' && g.popT<1.1){
+      const T=g.popT;
+      x.save();
+      x.translate(g.x+T*90, g.y-g.h-T*260+T*T*180);
+      x.rotate(T*7);
+      x.globalAlpha=Math.max(0,1-T*0.9);
+      x.drawImage(spr.lid, -spr.lid.width/2, -spr.lid.height/2);
+      x.restore();
+      x.globalAlpha=1;
+    }
+  }
+
+  // ---------------- QA helpers ----------------
+  G.forceLose = function(){ finish(false); };
+  G.jarState = function(){
+    return G.jars.map(j=>({id:j.id, slots:j.slots.join(''), sealed:j.sealed, gone:j.gone||j.out, frosted:j.frosted}));
+  };
+  G.qaTap = function(id){
+    const j=G.jars[id];
+    if(j) G.tap(j.x, j.y-G.jarH*0.5);
+  };
+
+  return G;
+})();
+
+</script>
+<script>
+/* JELLY JARS — DOM UI */
+'use strict';
+
+const UI = (function(){
+  const $ = id=>document.getElementById(id);
+  const els = {};
+  const floaters = [];
+  let flashTimer=null, toastTimer=null, tutHidden=false;
+
+  const O = {};
+
+  O.init = function(){
+    ['banner','subbanner','panic','tut','floaters','endcard','endtitle','endsub',
+     'cta','replay','getpill','flash','toast','mute','mwave','undo','boxrow','hand'
+    ].forEach(id=>els[id]=$(id));
+    for(let i=0;i<7;i++) els['jc'+i]=$('jc'+i);
+
+    for(let i=0;i<12;i++){
+      const el=document.createElement('div');
+      el.className='floater'; el.style.opacity='0';
+      els.floaters.appendChild(el);
+      floaters.push({el,active:false,x:0,y:0,t:0,dur:1});
+    }
+    const stop=e=>e.stopPropagation();
+    for(const id of ['cta','replay','getpill','mute','undo']) els[id].addEventListener('pointerdown',stop);
+    els.cta.addEventListener('click',()=>ctaClick('endcard'));
+    els.getpill.addEventListener('click',()=>ctaClick('hud'));
+    els.replay.addEventListener('click',()=>{ AUDIO.ensure(); AUDIO.sfx('uiPop'); GAME.restart(); });
+    els.undo.addEventListener('click',()=>{ AUDIO.ensure(); GAME.undo(false); });
+    els.mute.addEventListener('click',()=>{
+      AUDIO.ensure();
+      const m=AUDIO.toggle();
+      els.mwave.style.display=m?'none':'';
+    });
+    buildBoxrow(3,4);
+  };
+
+  // витрина уровней: подарочные коробки на полке
+  function buildBoxrow(done, next){
+    els.boxrow.innerHTML='';
+    for(let i=1;i<=6;i++){
+      const d=document.createElement('div');
+      d.className='gbox';
+      d.style.transform='rotate('+((i%2?-1:1)*(1+i*0.3))+'deg)';
+      const bow='<svg class="bow" viewBox="0 0 22 12"><path d="M11 6C8 1 2 1 2 5c0 3 5 4 9 1zm0 0c3-5 9-5 9-1 0 3-5 4-9 1z" fill="#fff" stroke="rgba(160,80,120,.6)"/><circle cx="11" cy="6" r="2.2" fill="#ffe0ef" stroke="rgba(160,80,120,.6)"/></svg>';
+      if(i<=done){ d.classList.add('done'); d.innerHTML=bow+'<span class="n">✓</span>'; }
+      else if(i===next){ d.classList.add('next'); d.innerHTML=bow+'<span class="n">'+i+'</span>'; }
+      else { d.classList.add('lock'); d.innerHTML=bow+'<svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2.5" fill="#fff"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10" fill="none" stroke="#fff" stroke-width="2.6"/></svg>'; }
+      els.boxrow.appendChild(d);
+    }
+  }
+
+  function ctaClick(src){
+    console.log('[JELLY JARS] CTA_CLICK from '+src);
+    O.flash(0.35);
+    O.toast('→ Store redirect (demo): JELLY JARS');
+    AUDIO.ensure(); AUDIO.sfx('uiPop');
+    if(navigator.vibrate) try{ navigator.vibrate(18); }catch(e){}
+  }
+
+  // прогресс-банки
+  O.chipDone = function(i){
+    const c=els['jc'+i];
+    if(!c) return;
+    c.style.setProperty('--f',1);
+    c.classList.add('done');
+    c.classList.remove('pop');
+    void c.offsetWidth;
+    c.classList.add('pop');
+  };
+  O.chipsReset = function(){
+    for(let i=0;i<7;i++){
+      const c=els['jc'+i];
+      c.style.setProperty('--f',0);
+      c.classList.remove('done','pop');
+    }
+  };
+
+  O.banner = function(text,color){
+    const b=els.banner;
+    b.textContent=text;
+    b.style.setProperty('--bc',color||'#e8458c');
+    b.classList.remove('pop');
+    void b.offsetWidth;
+    b.classList.add('pop');
+  };
+  O.subBanner = function(text){
+    els.subbanner.textContent=text;
+    els.subbanner.classList.toggle('on', !!text);
+  };
+  O.panic = function(on){ els.panic.classList.toggle('on', !!on); };
+
+  O.showTutAt = function(sx,sy){
+    els.tut.style.left=sx+'px';
+    els.tut.style.top=Math.max(88,sy)+'px';
+    els.tut.classList.remove('hidden');
+    els.tut.style.opacity='1';
+    tutHidden=false;
+  };
+  O.hideTut = function(){
+    if(tutHidden) return;
+    tutHidden=true;
+    els.tut.style.opacity='0';
+    setTimeout(()=>els.tut.classList.add('hidden'),300);
+  };
+
+  O.undoState = function(left, urge){
+    els.undo.classList.toggle('on', left>0 && (GAME.phase==='r2'||GAME.phase==='panic'||GAME.phase==='cascade'));
+    els.undo.classList.toggle('used', left<=0);
+    els.undo.classList.toggle('urge', !!urge);
+  };
+
+  O.flash = function(op){
+    els.flash.style.transition='none';
+    els.flash.style.opacity=String(op);
+    clearTimeout(flashTimer);
+    flashTimer=setTimeout(()=>{
+      els.flash.style.transition='opacity .45s ease';
+      els.flash.style.opacity='0';
+    },60);
+  };
+  O.toast = function(text){
+    els.toast.textContent=text;
+    els.toast.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(()=>els.toast.classList.remove('on'),2100);
+  };
+
+  O.floaterAt = function(sx,sy,text,color){
+    const f=floaters.find(f=>!f.active);
+    if(!f) return;
+    f.active=true; f.t=0; f.dur=1.05;
+    f.x=sx; f.y=sy;
+    f.el.textContent=text;
+    f.el.style.setProperty('--fc', color||'#c9852a');
+    f.el.style.opacity='1';
+  };
+
+  O.update = function(dt){
+    for(const f of floaters){
+      if(!f.active) continue;
+      f.t+=dt;
+      const t=f.t/f.dur;
+      if(t>=1){ f.active=false; f.el.style.opacity='0'; continue; }
+      const rise=U.easeOutCubic(t)*60;
+      const wob=Math.sin(t*9)*3*(1-t);
+      f.el.style.transform=`translate(-50%,-50%) translate(${(f.x+wob).toFixed(1)}px,${(f.y-rise).toFixed(1)}px) rotate(${(wob*0.8).toFixed(1)}deg)`;
+      f.el.style.opacity=String(t<0.7?1:1-(t-0.7)/0.3);
+    }
+  };
+
+  O.endcard = function(win, sets, moves){
+    document.getElementById('hud').style.opacity='0';
+    els.undo.classList.remove('on');
+    els.endtitle.textContent = win?'SHELF CLEARED!':'SO CLOSE!';
+    els.endsub.textContent = win
+      ? `${sets} sets sorted · sweet cascade!`
+      : `${sets}/7 sets — the mystery box awaits…`;
+    els.cta.childNodes[0].nodeValue = win?'PLAY LEVEL 4':'FINISH LEVEL 3';
+    buildBoxrow(win?3:2, win?4:3);
+    els.endcard.classList.add('on');
+    console.log('[JELLY JARS] ENDCARD '+(win?'WIN':'LOSE'));
+  };
+
+  O.reset = function(){
+    document.getElementById('hud').style.opacity='1';
+    els.endcard.classList.remove('on');
+    O.chipsReset();
+    O.subBanner('');
+    O.panic(false);
+    O.undoState(1,false);
+    tutHidden=false;
+    els.tut.classList.remove('hidden');
+  };
+
+  return O;
+})();
+
+</script>
+<script>
+/* JELLY JARS — boot, fixed-step loop, resize, input, QA hooks */
+'use strict';
+
+(function(){
+  const QA = { errors:[], seed:20260726 };
+  window.__QA = QA;
+  window.addEventListener('error', e=>{
+    if(QA.errors.length<12) QA.errors.push(String(e.message||e));
+  });
+
+  let cv, x, dpr=1, vw=0, vh=0;
+  let last=0, acc=0, simT=0;
+  let hardPause=false, autoPause=false, booted=false;
+  const STEP = 1/60;
+
+  function boot(){
+    cv = document.getElementById('cv');
+    try{
+      x = cv.getContext('2d', {alpha:false});
+      if(!x) throw new Error('no 2d ctx');
+    }catch(e){
+      document.getElementById('nocv').style.display='flex';
+      return;
+    }
+    ART.initSprites();
+    UI.init();
+    vw = window.innerWidth||document.documentElement.clientWidth;
+    vh = window.innerHeight||document.documentElement.clientHeight;
+    GAME.init(vw,vh);
+    resize();                       // layout + bg до первого кадра
+    bindInput();
+    window.addEventListener('resize', resize);
+    window.addEventListener('orientationchange', ()=>setTimeout(resize,60));
+    document.addEventListener('visibilitychange', ()=>{ autoPause = document.hidden; });
+    booted = true;
+    requestAnimationFrame(loop);
+    console.log('[JELLY JARS] booted');
+  }
+
+  function resize(){
+    vw = window.innerWidth||document.documentElement.clientWidth;
+    vh = window.innerHeight||document.documentElement.clientHeight;
+    dpr = Math.min(window.devicePixelRatio||1, 2);
+    cv.width = Math.ceil(vw*dpr);
+    cv.height = Math.ceil(vh*dpr);
+    GAME.relayout(vw,vh);
+    ART.initMotes(vw,vh);
+  }
+
+  function bindInput(){
+    const el = document.getElementById('wrap');
+    el.addEventListener('pointerdown', e=>{
+      AUDIO.ensure();
+      if(GAME.over) return;
+      GAME.tap(e.clientX, e.clientY);
+    });
+  }
+
+  function frame(){
+    x.setTransform(dpr,0,0,dpr,0,0);
+    x.drawImage(ART.bg, 0,0, vw, vh);
+    // тряска + пульс-зум вокруг центра
+    const sh = GAME.shake||0;
+    const shx = Math.sin(simT*41)*sh*7, shy = Math.sin(simT*35+2)*sh*5;
+    const s = 1 + (GAME.pulse||0)*0.016;
+    x.setTransform(dpr*s, 0, 0, dpr*s, dpr*(shx + (1-s)*vw/2), dpr*(shy + (1-s)*vh/2));
+    GAME.render(x, simT);
+  }
+
+  function loop(ms){
+    requestAnimationFrame(loop);
+    let dt = Math.min(0.05, Math.max(0.0005,(ms-last)/1000));
+    last = ms;
+    if(hardPause || autoPause) return;
+    try{
+      acc += dt;
+      let n=0;
+      while(acc >= STEP && n<3){
+        GAME.update(STEP);
+        simT += STEP;
+        acc -= STEP;
+        n++;
+      }
+      if(n===3) acc = 0;
+      frame();
+    }catch(e){
+      if(QA.errors.length<12){
+        QA.errors.push('FRAME '+(e&&e.message||e));
+        console.error('frame error', e);
+      }
+    }
+  }
+
+  // ---------------- QA ----------------
+  QA.draw = function(){ if(booted) frame(); };
+  QA.snap = function(q){ QA.draw(); return cv.toDataURL('image/jpeg', q||0.72); };
+  QA.pause = function(b){ hardPause = !!b; };
+  QA.ff = function(sec){
+    let n = Math.round(sec/STEP);
+    while(n-->0){ GAME.update(STEP); simT += STEP; }
+    QA.draw();
+  };
+  QA.state = function(){
+    return {
+      phase: GAME.phase, over: GAME.over, sets: GAME.setsDone, moves: GAME.moves,
+      sel: GAME.sel, undoLeft: GAME.undoLeft, frost: GAME.frostRevealed,
+      gift: GAME.gift.state, cascade: GAME.cascadeQ.length,
+      t:+GAME.t.toFixed(2), idle:+GAME.idleT.toFixed(2), hadInput: GAME.hadInput,
+      jars: GAME.jarState(),
+      solvable: (GAME.phase==='r1'||GAME.phase==='r2'||GAME.phase==='panic') ? BOARD.solvable(GAME.jars) : null,
+      errors: QA.errors.slice(),
+    };
+  };
+  QA.tapJar = function(id){ GAME.qaTap(id); };
+  QA.tapAt = function(px,py){ GAME.tap(px,py); };
+  QA.undo = function(){ return GAME.undo(false); };
+  QA.restart = function(){ GAME.restart(); };
+  QA.touch = function(){ GAME.hadInput = true; GAME.idleT = 0; };
+
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+
+</script>
+</body>
+</html>
