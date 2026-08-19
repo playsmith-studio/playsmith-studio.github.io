@@ -1,4 +1,4 @@
-/* PLAYSMITH landing — embers, stamp sparks, demo modal, reveal, analytics stub */
+/* PLAYSMITH landing — score HUD, demo modal, reveal, contacts, analytics */
 (() => {
   "use strict";
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -11,69 +11,29 @@
 
   /* ---- hero live game: defer load a beat after first paint ---- */
   const heroGame = document.getElementById("heroGame");
-  if (heroGame) setTimeout(() => { heroGame.src = heroGame.dataset.src; }, 650);
+  const heroPlay = document.getElementById("heroPlay");
+  if (heroGame) setTimeout(() => {
+    heroGame.addEventListener("load", () => heroPlay.classList.add("off"), { once: true });
+    heroGame.src = heroGame.dataset.src;
+  }, 650);
 
-  /* ---- embers + stamp sparks (one canvas) ---- */
-  const cv = document.getElementById("embers");
-  if (cv && !reduced) {
-    const ctx = cv.getContext("2d");
-    const hero = cv.parentElement;
-    let W = 0, H = 0, parts = [];
-    const fit = () => { W = cv.width = hero.clientWidth; H = cv.height = hero.clientHeight; };
-    fit(); addEventListener("resize", fit);
+  /* ---- page score: the landing itself keeps score ---- */
+  const scoreHud = document.getElementById("scoreHud");
+  const scoreNum = document.getElementById("scoreNum");
+  const scoreSlab = document.getElementById("scoreSlab");
+  const pad = (n) => String(Math.min(n, 99999)).padStart(5, "0");
+  let score = 0;
+  try { score = parseInt(localStorage.getItem("ps_score"), 10) || 0; } catch (_) {}
+  const renderScore = () => { scoreNum.textContent = pad(score); scoreSlab.textContent = pad(score); };
+  const addPts = (n) => {
+    score += n;
+    try { localStorage.setItem("ps_score", score); } catch (_) {}
+    renderScore();
+    if (!reduced) { scoreHud.classList.remove("pop"); void scoreHud.offsetWidth; scoreHud.classList.add("pop"); }
+  };
+  renderScore();
 
-    const AMBER = ["255,183,71", "255,150,60", "255,122,61", "255,217,143"];
-    const spawnAmbient = () => ({
-      x: Math.random() * W, y: H + 8,
-      vx: (Math.random() - 0.5) * 0.22, vy: -(0.25 + Math.random() * 0.55),
-      r: 0.7 + Math.random() * 1.7, c: AMBER[(Math.random() * AMBER.length) | 0],
-      life: 1, decay: 0.0016 + Math.random() * 0.0022, sway: Math.random() * 6.28,
-    });
-    const burst = (x, y, n) => {
-      for (let i = 0; i < n; i++) {
-        const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4;
-        const s = 1.2 + Math.random() * 2.6;
-        parts.push({
-          x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 0.6,
-          r: 0.8 + Math.random() * 1.6, c: AMBER[(Math.random() * AMBER.length) | 0],
-          life: 1, decay: 0.02 + Math.random() * 0.02, sway: 0, grav: 0.05,
-        });
-      }
-    };
-
-    const MAXA = innerWidth < 720 ? 14 : 30;
-    let last = performance.now();
-    const tick = (now) => {
-      if (window.__LAND_PAUSED) { last = now; requestAnimationFrame(tick); return; }
-      const dt = Math.min(32, now - last) / 16.7; last = now;
-      ctx.clearRect(0, 0, W, H);
-      if (parts.filter(p => !p.grav).length < MAXA && Math.random() < 0.4) parts.push(spawnAmbient());
-      for (const p of parts) {
-        p.sway += 0.02 * dt;
-        p.x += (p.vx + (p.grav ? 0 : Math.sin(p.sway) * 0.12)) * dt;
-        p.y += p.vy * dt;
-        if (p.grav) p.vy += p.grav * dt;
-        p.life -= p.decay * dt;
-        if (p.life <= 0) continue;
-        ctx.globalAlpha = Math.min(1, p.life) * 0.8;
-        ctx.fillStyle = `rgba(${p.c},1)`;
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.29); ctx.fill();
-      }
-      parts = parts.filter(p => p.life > 0 && p.y > -12);
-      requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-
-    /* sparks synced to each wordmark letter stamping in */
-    document.querySelectorAll(".wordmark .ch").forEach((ch, i) => {
-      setTimeout(() => {
-        const r = ch.getBoundingClientRect(), h = hero.getBoundingClientRect();
-        burst(r.left - h.left + r.width / 2, r.top - h.top + r.height * 0.72, 7);
-      }, 150 + i * 75 + 330);
-    });
-  }
-
-  /* ---- scroll reveal ---- */
+  /* ---- scroll reveal (+5 pts the first time each section shows up) ---- */
   const rvs = document.querySelectorAll(".rv");
   if (reduced || !("IntersectionObserver" in window)) {
     rvs.forEach(el => el.classList.add("in"));
@@ -84,8 +44,17 @@
     rvs.forEach(el => io.observe(el));
     document.querySelectorAll(".grid .card").forEach((c, i) => c.style.setProperty("--d", (i % 4) * 70));
   }
+  if ("IntersectionObserver" in window) {
+    const sio = new IntersectionObserver((es) => {
+      es.forEach(e => { if (e.isIntersecting) { sio.unobserve(e.target); addPts(5); } });
+    }, { threshold: 0.2 });
+    ["work", "proof", "process", "contact"].forEach(id => {
+      const s = document.getElementById(id);
+      if (s) sio.observe(s);
+    });
+  }
 
-  /* ---- demo modal ---- */
+  /* ---- demo modal (+25 pts per game played) ---- */
   const demo = document.getElementById("demo");
   const screen = document.getElementById("demoScreen");
   const head = document.getElementById("demoHead");
@@ -107,6 +76,7 @@
     demo.hidden = false;
     document.body.style.overflow = "hidden";
     document.getElementById("demoClose").focus();
+    addPts(25);
     track("demo_open", { game: slug });
   };
   const closeDemo = () => {
@@ -144,6 +114,7 @@
   footMail.href = "mailto:" + ADDR;
 
   document.getElementById("contactBtn").addEventListener("click", () => {
+    addPts(50);
     track("cta_click", { place: "slab" });
     location.href = "mailto:" + ADDR + "?subject=" + encodeURIComponent("Playable ad for our game");
     /* no mail client configured -> the page keeps focus -> point at the copy chip */
@@ -155,6 +126,7 @@
   const mailCp = document.getElementById("mailCp");
   let cpT = 0;
   document.getElementById("mailChip").addEventListener("click", () => {
+    addPts(50);
     track("email_copy");
     const done = () => {
       mailCp.textContent = "copied";
@@ -177,7 +149,7 @@
     } else fallback();
   });
   document.querySelectorAll("[data-track]").forEach(el =>
-    el.addEventListener("click", () => track("cta_click", { place: el.dataset.track })));
+    el.addEventListener("click", () => { addPts(50); track("cta_click", { place: el.dataset.track }); }));
 
   /* ---- in-page anchors: native jump is a no-op when the hash already matches ---- */
   document.querySelectorAll('a[href^="#"]').forEach(a => {

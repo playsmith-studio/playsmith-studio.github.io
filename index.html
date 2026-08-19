@@ -4,16 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PLAYSMITH — playable ads studio</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23181109'/%3E%3Ctext x='32' y='46' font-family='Arial Black,Arial,sans-serif' font-size='40' font-weight='900' text-anchor='middle' fill='%23E2A73E'%3EP%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23101418'/%3E%3Ctext x='32' y='46' font-family='Arial Black,Arial,sans-serif' font-size='40' font-weight='900' text-anchor='middle' fill='%2346f293'%3EP%3C/text%3E%3C/svg%3E">
 <meta name="description" content="Hand-forged playable ads: eleven live demos, each with its own mechanic, art and sound. Single-file HTML under 5 MB, ready for every major ad network.">
-<meta name="theme-color" content="#181109">
+<meta name="theme-color" content="#101418">
+<link rel="canonical" href="https://playsmith-studio.github.io/">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://playsmith-studio.github.io/">
 <meta property="og:title" content="PLAYSMITH — playable ads studio">
 <meta property="og:description" content="Hand-forged playable ads: eleven live demos, each with its own mechanic, art and sound.">
-<meta property="og:image" content="assets/og.jpg">
+<meta property="og:image" content="https://playsmith-studio.github.io/assets/og.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700;800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
 <script defer src="https://cloud.umami.is/script.js" data-website-id="f0326c91-74d3-43f8-8d97-319cc374b975" data-domains="playsmith-studio.github.io"></script>
 </head>
@@ -23,99 +25,123 @@
   <a class="nav-mark" href="#top">PLAYSMITH</a>
   <div class="nav-links">
     <a href="#work">Work</a>
-    <a href="#specs">Specs</a>
+    <a href="#proof">Proof</a>
     <a href="#process">Process</a>
   </div>
-  <a class="btn btn-sm" href="#contact">Start a playable</a>
+  <div class="nav-side">
+    <div class="score" id="scoreHud" title="You earn points for playing with this page"><span class="score-lbl">SCORE&nbsp;</span><span id="scoreNum">00000</span></div>
+    <a class="btn btn-sm" href="#contact" data-track="nav_start">Start a playable</a>
+  </div>
 </nav>
 
 <header class="hero" id="top">
-  <canvas id="embers" aria-hidden="true"></canvas>
   <div class="hero-inner">
     <div class="hero-copy">
       <p class="eyebrow">Playable ads studio</p>
-      <h1 class="wordmark" aria-label="PLAYSMITH"><span class="ch" style="--i:0" data-c="P" aria-hidden="true">P</span><span class="ch" style="--i:1" data-c="L" aria-hidden="true">L</span><span class="ch" style="--i:2" data-c="A" aria-hidden="true">A</span><span class="ch" style="--i:3" data-c="Y" aria-hidden="true">Y</span><span class="ch" style="--i:4" data-c="S" aria-hidden="true">S</span><span class="ch" style="--i:5" data-c="M" aria-hidden="true">M</span><span class="ch" style="--i:6" data-c="I" aria-hidden="true">I</span><span class="ch" style="--i:7" data-c="T" aria-hidden="true">T</span><span class="ch" style="--i:8" data-c="H" aria-hidden="true">H</span></h1>
+      <h1 class="wordmark" aria-label="PLAYSMITH"><span class="ch" style="--i:0" aria-hidden="true">P</span><span class="ch" style="--i:1" aria-hidden="true">L</span><span class="ch" style="--i:2" aria-hidden="true">A</span><span class="ch" style="--i:3" aria-hidden="true">Y</span><br><span class="ch" style="--i:4" aria-hidden="true">S</span><span class="ch" style="--i:5" aria-hidden="true">M</span><span class="ch" style="--i:6" aria-hidden="true">I</span><span class="ch" style="--i:7" aria-hidden="true">T</span><span class="ch" style="--i:8" aria-hidden="true">H</span></h1>
       <p class="dek">Hand-forged playable ads. Eleven live games below — each with its own
         mechanic, art style and score, shipped as one self-contained file.</p>
       <div class="hero-cta">
         <a class="btn" href="#work" data-track="hero_play_work">Play the work</a>
         <a class="btn btn-ghost" href="#process" data-track="hero_process">How we forge</a>
       </div>
-      <p class="statline"><span>11 shipped</span><span>0 templates</span><span>&le;5&nbsp;MB a file</span><span>any network</span></p>
     </div>
-    <div class="hero-phone">
-      <div class="phone">
-        <div class="screen"><iframe id="heroGame" title="MOLTEN VAULT — live playable" data-src="games/molten-vault.html"></iframe></div>
+    <div class="hero-stage">
+      <div class="ph ph-side ph-a" aria-hidden="true"><div class="ph-screen"><img src="assets/img/volt-rush.webp" alt=""></div></div>
+      <div class="ph ph-side ph-b" aria-hidden="true"><div class="ph-screen"><img src="assets/img/jelly-jars.webp" alt=""></div></div>
+      <div class="ph ph-main">
+        <div class="ph-screen">
+          <iframe id="heroGame" title="MOLTEN VAULT — live playable" data-src="games/molten-vault.html"></iframe>
+          <div class="ph-play" id="heroPlay" aria-hidden="true"><span class="pb">&#9654;</span><span class="pl">live &middot; molten vault &middot; 87&nbsp;kb &middot; tap to play</span></div>
+        </div>
       </div>
-      <p class="phone-cap">live &middot; molten vault &middot; 87&nbsp;kb &middot; tap to play</p>
     </div>
   </div>
 </header>
 
+<div class="marquee" role="img" aria-label="11 shipped, 0 templates, under 5 MB a file, any network, sound on">
+  <div class="mq" aria-hidden="true">
+    <span>11 SHIPPED</span><i>&#10022;</i><span>0 TEMPLATES</span><i>&#10022;</i><span>&le;5 MB A FILE</span><i>&#10022;</i><span>ANY NETWORK</span><i>&#10022;</i><span>SOUND ON</span><i>&#10022;</i><span>11 SHIPPED</span><i>&#10022;</i><span>0 TEMPLATES</span><i>&#10022;</i><span>&le;5 MB A FILE</span><i>&#10022;</i><span>ANY NETWORK</span><i>&#10022;</i><span>SOUND ON</span><i>&#10022;</i><span>11 SHIPPED</span><i>&#10022;</i><span>0 TEMPLATES</span><i>&#10022;</i><span>&le;5 MB A FILE</span><i>&#10022;</i><span>ANY NETWORK</span><i>&#10022;</i><span>SOUND ON</span><i>&#10022;</i><span>11 SHIPPED</span><i>&#10022;</i><span>0 TEMPLATES</span><i>&#10022;</i><span>&le;5 MB A FILE</span><i>&#10022;</i><span>ANY NETWORK</span><i>&#10022;</i><span>SOUND ON</span><i>&#10022;</i><span>11 SHIPPED</span><i>&#10022;</i><span>0 TEMPLATES</span><i>&#10022;</i><span>&le;5 MB A FILE</span><i>&#10022;</i><span>ANY NETWORK</span><i>&#10022;</i><span>SOUND ON</span><i>&#10022;</i><span>11 SHIPPED</span><i>&#10022;</i><span>0 TEMPLATES</span><i>&#10022;</i><span>&le;5 MB A FILE</span><i>&#10022;</i><span>ANY NETWORK</span><i>&#10022;</i><span>SOUND ON</span><i>&#10022;</i><span>11 SHIPPED</span><i>&#10022;</i><span>0 TEMPLATES</span><i>&#10022;</i><span>&le;5 MB A FILE</span><i>&#10022;</i><span>ANY NETWORK</span><i>&#10022;</i><span>SOUND ON</span><i>&#10022;</i><span>11 SHIPPED</span><i>&#10022;</i><span>0 TEMPLATES</span><i>&#10022;</i><span>&le;5 MB A FILE</span><i>&#10022;</i><span>ANY NETWORK</span><i>&#10022;</i><span>SOUND ON</span><i>&#10022;</i>
+  </div>
+</div>
+
 <main>
 <section class="section" id="work">
-  <div class="sec-head rv">
-    <p class="eyebrow">The work</p>
-    <h2>Eleven worlds out of one workshop.</h2>
-    <p class="sec-dek">Nothing here is a reskin. Every piece gets its own palette, typography,
-      physics and soundtrack — tap a plate and play the actual ad file.</p>
+  <div class="work-head rv">
+    <div class="sec-head">
+      <p class="eyebrow">The work</p>
+      <h2>Eleven worlds out of one workshop.</h2>
+      <p class="sec-dek">Nothing here is a reskin. Every piece gets its own palette, typography,
+        physics and soundtrack — tap a plate and play the actual ad file.</p>
+    </div>
+    <p class="work-pts">+25 pts per game played</p>
   </div>
 
   <div class="grid">
-    <article class="card g-volt rv" data-game="volt-rush" data-title="VOLT RUSH" data-kb="2.0 MB" tabindex="0" role="button" aria-label="Play VOLT RUSH live demo">
-      <div class="shot"><img loading="lazy" src="assets/img/volt-rush.webp" alt="VOLT RUSH gameplay"><span class="play" aria-hidden="true">&#9654;</span></div>
-      <div class="plate"><h3 class="gt">VOLT RUSH</h3><p class="hook">Grow the crowd, storm the boss.</p><p class="meta"><span>3D runner</span><span>2.0 MB</span></p></div>
+    <article class="card w2 rv" data-game="volt-rush" data-title="VOLT RUSH" data-kb="2.0 MB" tabindex="0" role="button" aria-label="Play VOLT RUSH live demo">
+      <div class="shot"><img loading="lazy" src="assets/img/volt-rush-wide.webp" alt="VOLT RUSH gameplay"><span class="play" aria-hidden="true">&#9654;</span></div>
+      <div class="plate"><div class="trow"><h3 class="gt">VOLT RUSH</h3><span class="kb">2.0 MB</span></div><p class="hook">Grow the crowd, storm the boss. <span class="genre">&middot; 3D runner</span></p></div>
     </article>
-    <article class="card g-jelly rv" data-game="jelly-jars" data-title="JELLY JARS" data-kb="111 KB" tabindex="0" role="button" aria-label="Play JELLY JARS live demo">
+    <article class="card rv" data-game="jelly-jars" data-title="JELLY JARS" data-kb="111 KB" tabindex="0" role="button" aria-label="Play JELLY JARS live demo">
       <div class="shot"><img loading="lazy" src="assets/img/jelly-jars.webp" alt="JELLY JARS gameplay"><span class="play" aria-hidden="true">&#9654;</span></div>
-      <div class="plate"><h3 class="gt">JELLY JARS</h3><p class="hook">Sort the jellies before the shelf fills up.</p><p class="meta"><span>sort puzzle</span><span>111 KB</span></p></div>
+      <div class="plate"><div class="trow"><h3 class="gt">JELLY JARS</h3><span class="kb">111 KB</span></div><p class="hook">Sort the jellies before the shelf fills up. <span class="genre">&middot; sort puzzle</span></p></div>
     </article>
-    <article class="card g-molten rv" data-game="molten-vault" data-title="MOLTEN VAULT" data-kb="87 KB" tabindex="0" role="button" aria-label="Play MOLTEN VAULT live demo">
+    <article class="card rv" data-game="molten-vault" data-title="MOLTEN VAULT" data-kb="87 KB" tabindex="0" role="button" aria-label="Play MOLTEN VAULT live demo">
       <div class="shot"><img loading="lazy" src="assets/img/molten-vault.webp" alt="MOLTEN VAULT gameplay"><span class="play" aria-hidden="true">&#9654;</span></div>
-      <div class="plate"><h3 class="gt">MOLTEN VAULT</h3><p class="hook">Two pins between the gold and the lava.</p><p class="meta"><span>pull-the-pin</span><span>87 KB</span></p></div>
+      <div class="plate"><div class="trow"><h3 class="gt">MOLTEN VAULT</h3><span class="kb">87 KB</span></div><p class="hook">Two pins between the gold and the lava. <span class="genre">&middot; pull-the-pin</span></p></div>
     </article>
-    <article class="card g-frosty rv" data-game="fort-frosty" data-title="FORT FROSTY" data-kb="108 KB" tabindex="0" role="button" aria-label="Play FORT FROSTY live demo">
+    <article class="card w2 rv" data-game="hungry-hollow" data-title="HUNGRY HOLLOW" data-kb="707 KB" tabindex="0" role="button" aria-label="Play HUNGRY HOLLOW live demo">
+      <div class="shot"><img loading="lazy" src="assets/img/hungry-hollow-wide.webp" alt="HUNGRY HOLLOW gameplay"><span class="play" aria-hidden="true">&#9654;</span></div>
+      <div class="plate"><div class="trow"><h3 class="gt">hungry hollow</h3><span class="kb">707 KB</span></div><p class="hook">Out-eat the rival hole. Eat it too. <span class="genre">&middot; 3D hole.io</span></p></div>
+    </article>
+    <article class="card rv" data-game="fort-frosty" data-title="FORT FROSTY" data-kb="108 KB" tabindex="0" role="button" aria-label="Play FORT FROSTY live demo">
       <div class="shot"><img loading="lazy" src="assets/img/fort-frosty.webp" alt="FORT FROSTY gameplay"><span class="play" aria-hidden="true">&#9654;</span></div>
-      <div class="plate"><h3 class="gt">FORT FROSTY</h3><p class="hook">One good shot brings the whole fort down.</p><p class="meta"><span>physics siege</span><span>108 KB</span></p></div>
+      <div class="plate"><div class="trow"><h3 class="gt">FORT FROSTY</h3><span class="kb">108 KB</span></div><p class="hook">One good shot brings the whole fort down. <span class="genre">&middot; physics siege</span></p></div>
     </article>
-    <article class="card g-wisp rv" data-game="wisp-warden" data-title="WISP WARDEN" data-kb="109 KB" tabindex="0" role="button" aria-label="Play WISP WARDEN live demo">
+    <article class="card rv" data-game="wisp-warden" data-title="WISP WARDEN" data-kb="109 KB" tabindex="0" role="button" aria-label="Play WISP WARDEN live demo">
       <div class="shot"><img loading="lazy" src="assets/img/wisp-warden.webp" alt="WISP WARDEN gameplay"><span class="play" aria-hidden="true">&#9654;</span></div>
-      <div class="plate"><h3 class="gt">WISP WARDEN</h3><p class="hook">Pick your perks, survive the night.</p><p class="meta"><span>survivors</span><span>109 KB</span></p></div>
+      <div class="plate"><div class="trow"><h3 class="gt">WISP WARDEN</h3><span class="kb">109 KB</span></div><p class="hook">Pick your perks, survive the night. <span class="genre">&middot; survivors</span></p></div>
     </article>
-    <article class="card g-octo rv" data-game="octo-guard" data-title="OCTO GUARD" data-kb="102 KB" tabindex="0" role="button" aria-label="Play OCTO GUARD live demo">
+    <article class="card rv" data-game="octo-guard" data-title="OCTO GUARD" data-kb="102 KB" tabindex="0" role="button" aria-label="Play OCTO GUARD live demo">
       <div class="shot"><img loading="lazy" src="assets/img/octo-guard.webp" alt="OCTO GUARD gameplay"><span class="play" aria-hidden="true">&#9654;</span></div>
-      <div class="plate"><h3 class="gt">OCTO GUARD</h3><p class="hook">Draw the shield, save the hatchlings.</p><p class="meta"><span>draw defense</span><span>102 KB</span></p></div>
+      <div class="plate"><div class="trow"><h3 class="gt">OCTO GUARD</h3><span class="kb">102 KB</span></div><p class="hook">Draw the shield, save the hatchlings. <span class="genre">&middot; draw defense</span></p></div>
     </article>
-    <article class="card g-crate rv" data-game="crate-escape" data-title="CRATE ESCAPE" data-kb="85 KB" tabindex="0" role="button" aria-label="Play CRATE ESCAPE live demo">
+    <article class="card rv" data-game="crate-escape" data-title="CRATE ESCAPE" data-kb="85 KB" tabindex="0" role="button" aria-label="Play CRATE ESCAPE live demo">
       <div class="shot"><img loading="lazy" src="assets/img/crate-escape.webp" alt="CRATE ESCAPE gameplay"><span class="play" aria-hidden="true">&#9654;</span></div>
-      <div class="plate"><h3 class="gt">CRATE ESCAPE</h3><p class="hook">Slide the crates, beat the rising water.</p><p class="meta"><span>slide puzzle</span><span>85 KB</span></p></div>
+      <div class="plate"><div class="trow"><h3 class="gt">CRATE ESCAPE</h3><span class="kb">85 KB</span></div><p class="hook">Slide the crates, beat the rising water. <span class="genre">&middot; slide puzzle</span></p></div>
     </article>
-    <article class="card g-rusty rv" data-game="rusty-rescue" data-title="RUSTY RESCUE" data-kb="88 KB" tabindex="0" role="button" aria-label="Play RUSTY RESCUE live demo">
+    <article class="card rv" data-game="rusty-rescue" data-title="RUSTY RESCUE" data-kb="88 KB" tabindex="0" role="button" aria-label="Play RUSTY RESCUE live demo">
       <div class="shot"><img loading="lazy" src="assets/img/rusty-rescue.webp" alt="RUSTY RESCUE gameplay"><span class="play" aria-hidden="true">&#9654;</span></div>
-      <div class="plate"><h3 class="gt">RUSTY RESCUE</h3><p class="hook">Strip the machine, free the pup.</p><p class="meta"><span>unscrew</span><span>88 KB</span></p></div>
+      <div class="plate"><div class="trow"><h3 class="gt">RUSTY RESCUE</h3><span class="kb">88 KB</span></div><p class="hook">Strip the machine, free the pup. <span class="genre">&middot; unscrew</span></p></div>
     </article>
-    <article class="card g-tin rv" data-game="tin-titan" data-title="TIN TITAN" data-kb="679 KB" tabindex="0" role="button" aria-label="Play TIN TITAN live demo">
+    <article class="card rv" data-game="tin-titan" data-title="TIN TITAN" data-kb="679 KB" tabindex="0" role="button" aria-label="Play TIN TITAN live demo">
       <div class="shot"><img loading="lazy" src="assets/img/tin-titan.webp" alt="TIN TITAN gameplay"><span class="play" aria-hidden="true">&#9654;</span></div>
-      <div class="plate"><h3 class="gt">TIN TITAN</h3><p class="hook">Forge your champion mid-run.</p><p class="meta"><span>choice runner</span><span>679 KB</span></p></div>
+      <div class="plate"><div class="trow"><h3 class="gt">TIN TITAN</h3><span class="kb">679 KB</span></div><p class="hook">Forge your champion mid-run. <span class="genre">&middot; choice runner</span></p></div>
     </article>
-    <article class="card g-hungry rv" data-game="hungry-hollow" data-title="HUNGRY HOLLOW" data-kb="707 KB" tabindex="0" role="button" aria-label="Play HUNGRY HOLLOW live demo">
-      <div class="shot"><img loading="lazy" src="assets/img/hungry-hollow.webp" alt="HUNGRY HOLLOW gameplay"><span class="play" aria-hidden="true">&#9654;</span></div>
-      <div class="plate"><h3 class="gt">hungry hollow</h3><p class="hook">Out-eat the rival hole. Eat it too.</p><p class="meta"><span>3D hole.io</span><span>707 KB</span></p></div>
+    <article class="card w2 rv" data-game="cog-and-co" data-title="COG &amp; CO." data-kb="119 KB" tabindex="0" role="button" aria-label="Play COG AND CO live demo">
+      <div class="shot"><img loading="lazy" src="assets/img/cog-and-co-wide.webp" alt="COG &amp; CO. gameplay"><span class="play" aria-hidden="true">&#9654;</span></div>
+      <div class="plate"><div class="trow"><h3 class="gt">Cog &amp; Co.</h3><span class="kb">119 KB</span></div><p class="hook">Merge the cogs, meet the deadline. <span class="genre">&middot; merge orders</span></p></div>
     </article>
-    <article class="card g-cog rv" data-game="cog-and-co" data-title="COG &amp; CO." data-kb="119 KB" tabindex="0" role="button" aria-label="Play COG AND CO live demo">
-      <div class="shot"><img loading="lazy" src="assets/img/cog-and-co.webp" alt="COG &amp; CO. gameplay"><span class="play" aria-hidden="true">&#9654;</span></div>
-      <div class="plate"><h3 class="gt">Cog &amp; Co.</h3><p class="hook">Merge the cogs, meet the deadline.</p><p class="meta"><span>merge orders</span><span>119 KB</span></p></div>
-    </article>
+    <div class="card-next rv">
+      <span class="nx-t">Yours is next</span>
+      <span class="nx-s">Slot twelve is open.</span>
+      <a href="#contact" data-track="next_slot">start a playable &rarr;</a>
+    </div>
   </div>
 </section>
 
-<section class="section" id="specs">
-  <div class="sec-head rv">
-    <p class="eyebrow">The deliverable</p>
-    <h2>Every file, built to spec.</h2>
-  </div>
-  <div class="plate-specs rv">
-    <dl class="specs">
+<section class="band" id="proof">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <p class="eyebrow">Proof</p>
+      <h2>Built like a product, measured like an ad.</h2>
+    </div>
+    <div class="stats">
+      <div class="stat rv"><p class="big">6 beats</p><p class="lbl">Every scenario is scripted</p><p class="sub">Hook, tutorial, twist, win, lose, endcard — with an autopilot path so idle viewers still see the game.</p></div>
+      <div class="stat rv" style="--d:80"><p class="big">100%</p><p class="lbl">Both outcomes convert</p><p class="sub">Win and lose paths both land on the endcard. No dead ends, no wasted impressions.</p></div>
+      <div class="stat rv" style="--d:160"><p class="big">0</p><p class="lbl">Runtime network requests</p><p class="sub">One self-contained file under 5 MB. Passes the cap on every major ad network, first upload.</p></div>
+    </div>
+    <dl class="specs rv">
       <div class="spec"><dt>Format</dt><dd>One self-contained HTML file</dd></div>
       <div class="spec"><dt>Weight</dt><dd>Under 5 MB, hard cap</dd></div>
       <div class="spec"><dt>Network</dt><dd>Zero runtime requests</dd></div>
@@ -125,7 +151,7 @@
       <div class="spec"><dt>Outcomes</dt><dd>Win and lose both reach the endcard</dd></div>
       <div class="spec"><dt>QA</dt><dd>Seeded runs, clean console</dd></div>
     </dl>
-    <p class="specs-note">Sized for Meta &middot; Google &middot; Unity &middot; AppLovin &middot; ironSource &middot; Mintegral &middot; every MRAID network</p>
+    <p class="specs-note rv">Sized for Meta &middot; Google &middot; Unity &middot; AppLovin &middot; ironSource &middot; Mintegral &middot; every MRAID network</p>
   </div>
 </section>
 
@@ -148,11 +174,11 @@
     <h2>Put your game in their hands.</h2>
     <p class="sec-dek">A playable is the closest thing to installing your game before the install.
       Let&rsquo;s forge yours.</p>
-    <button class="btn btn-lg" id="contactBtn" type="button">Start a playable</button>
-    <div class="cta-mailrow">
+    <div class="cta-row">
+      <button class="btn btn-dark" id="contactBtn" type="button">Start a playable</button>
       <button class="cta-mail" id="mailChip" type="button" aria-label="Copy email address"><span id="mailAddr">&hellip;</span><span class="cp" id="mailCp">copy</span></button>
     </div>
-    <p class="cta-note">Briefs, builds and store links all welcome.</p>
+    <p class="cta-note">Briefs, builds and store links all welcome. Your page score so far: <span id="scoreSlab">00000</span>.</p>
   </div>
 </section>
 </main>
@@ -174,7 +200,6 @@
 </div>
 
 <div class="toast" id="toast" role="status"></div>
-<div class="grain" aria-hidden="true"></div>
 
 <script src="assets/main.js"></script>
 </body>
