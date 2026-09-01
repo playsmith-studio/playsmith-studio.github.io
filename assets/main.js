@@ -9,13 +9,21 @@
     console.log("[LANDING]", event, data ? JSON.stringify(data) : "");
   };
 
+  /* ---- deep link: ?play=<slug> opens that demo straight away ---- */
+  const linkedSlug = new URLSearchParams(location.search).get("play");
+
   /* ---- hero live game: defer load a beat after first paint ---- */
   const heroGame = document.getElementById("heroGame");
   const heroPlay = document.getElementById("heroPlay");
-  if (heroGame) setTimeout(() => {
+  let heroAsked = false;
+  const loadHero = () => {
+    if (heroAsked || !heroGame) return;
+    heroAsked = true;
     heroGame.addEventListener("load", () => heroPlay.classList.add("off"), { once: true });
     heroGame.src = heroGame.dataset.src;
-  }, 650);
+  };
+  /* a linked demo gets the bandwidth to itself; the hero starts once it closes */
+  if (!linkedSlug) setTimeout(loadHero, 650);
 
   /* ---- page score: the landing itself keeps score ---- */
   const scoreHud = document.getElementById("scoreHud");
@@ -54,48 +62,94 @@
     });
   }
 
-  /* ---- demo modal (+25 pts per game played) ---- */
+  /* ---- demo modal (+25 pts per game played), shareable as ?play=<slug> ---- */
   const demo = document.getElementById("demo");
   const screen = document.getElementById("demoScreen");
   const head = document.getElementById("demoHead");
   const title = document.getElementById("demoTitle");
   const kb = document.getElementById("demoKb");
-  let openedAt = 0, openSlug = "";
+  let openedAt = 0, openSlug = "", linkedEntry = false;
 
-  const openDemo = (card) => {
-    const slug = card.dataset.game;
+  /* builds with no card in the grid — reachable by direct link only */
+  const UNLISTED = {
+    "marble-woka-woka": { title: "MARBLE WOKA WOKA", kb: "2.6 MB" },
+  };
+  const cards = new Map([...document.querySelectorAll(".card")].map(c => [c.dataset.game, c]));
+  const metaFor = (slug) => {
+    const card = cards.get(slug);
+    if (card) return {
+      title: card.dataset.title,
+      kb: card.dataset.kb,
+      skin: [...card.classList].find(c => c.startsWith("g-")),
+    };
+    return UNLISTED[slug] || null;
+  };
+  const urlFor = (slug) => {
+    const u = new URL(location.href);
+    if (slug) u.searchParams.set("play", slug);
+    else u.searchParams.delete("play");
+    return u.pathname + u.search + u.hash;
+  };
+
+  const openDemo = (slug, push) => {
+    const meta = metaFor(slug);
+    if (!meta || openSlug === slug) return;
     openSlug = slug; openedAt = Date.now();
-    const skin = [...card.classList].find(c => c.startsWith("g-"));
-    head.className = "demo-head" + (skin ? " " + skin : "");
-    title.textContent = card.dataset.title;
-    kb.textContent = card.dataset.kb + " · single file";
+    head.className = "demo-head" + (meta.skin ? " " + meta.skin : "");
+    title.textContent = meta.title;
+    kb.textContent = meta.kb + " · single file";
     const f = document.createElement("iframe");
-    f.title = card.dataset.title + " — live playable";
+    f.title = meta.title + " — live playable";
     f.src = "games/" + slug + ".html";
     screen.replaceChildren(f);
     demo.hidden = false;
     document.body.style.overflow = "hidden";
     document.getElementById("demoClose").focus();
+    if (push) history.pushState({ play: slug }, "", urlFor(slug));
     addPts(25);
-    track("demo_open", { game: slug });
+    track("demo_open", { game: slug, via: push ? "card" : "link" });
   };
-  const closeDemo = () => {
+  const closeDemo = (fromPop) => {
     if (demo.hidden) return;
     demo.hidden = true;
     screen.replaceChildren();
     document.body.style.overflow = "";
     track("demo_close", { game: openSlug, seconds: Math.round((Date.now() - openedAt) / 1000) });
+    openSlug = "";
+    if (!fromPop) {
+      /* a demo this page pushed steps back; one the visitor landed on just drops the param */
+      if (linkedEntry) history.replaceState({}, "", urlFor(null));
+      else history.back();
+    }
+    linkedEntry = false;
+    loadHero();
   };
 
-  document.querySelectorAll(".card").forEach(card => {
-    card.addEventListener("click", () => openDemo(card));
+  cards.forEach((card, slug) => {
+    card.addEventListener("click", () => openDemo(slug, true));
     card.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDemo(card); }
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDemo(slug, true); }
     });
   });
-  document.getElementById("demoClose").addEventListener("click", closeDemo);
-  demo.addEventListener("click", (e) => { if (e.target === demo) closeDemo(); });
-  addEventListener("keydown", (e) => { if (e.key === "Escape") closeDemo(); });
+  document.getElementById("demoClose").addEventListener("click", () => closeDemo(false));
+  demo.addEventListener("click", (e) => { if (e.target === demo) closeDemo(false); });
+  addEventListener("keydown", (e) => { if (e.key === "Escape") closeDemo(false); });
+  addEventListener("popstate", () => {
+    const slug = new URLSearchParams(location.search).get("play");
+    if (slug) openDemo(slug, false);
+    else closeDemo(true);
+  });
+
+  if (linkedSlug) {
+    if (metaFor(linkedSlug)) {
+      linkedEntry = true;
+      history.replaceState({ play: linkedSlug }, "", urlFor(linkedSlug));
+      openDemo(linkedSlug, false);
+    } else {
+      history.replaceState({}, "", urlFor(null));   /* unknown slug: plain landing */
+      loadHero();
+    }
+  }
 
   /* ---- contact: email assembled at runtime (keeps HTML free of the address) ---- */
   const ADDR = ["playablemaker0", "gmail.com"].join("@");
